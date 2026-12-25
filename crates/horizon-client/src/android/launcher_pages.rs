@@ -1289,6 +1289,101 @@ impl Launcher {
         let active_th = horizon_client::ui_theme::active_theme();
         ui.draw_theme_background(0.0, 0.0, w, h, &active_th);
 
+        if self.catalog.page == Page::Play {
+            // A focused Android launcher: one editable offline nickname and one Play action.
+            let panel_w = (w - 32.0).max(120.0).min(460.0);
+            let panel_x = (w - panel_w) * 0.5;
+            let field_y = ((h - 206.0) * 0.5 + 52.0)
+                .max(56.0)
+                .min((h - 134.0).max(56.0));
+            ui.centered_fit(
+                Face::SemiBold,
+                24.0,
+                [panel_x, field_y - 54.0, panel_w, 30.0],
+                my3_text(),
+                "Horizon",
+            );
+            ui.centered_fit(
+                Face::Regular,
+                13.0,
+                [panel_x, field_y - 26.0, panel_w, 18.0],
+                my3_muted(),
+                "Enter your nickname",
+            );
+
+            let editing_name = self.catalog.editing == Some("name");
+            let field = ui.text_field(
+                panel_x,
+                field_y,
+                panel_w,
+                56.0,
+                "Nickname",
+                &self.catalog.config.name,
+                "Type a nickname",
+                editing_name,
+            );
+            self.targets.push((field, Action::Field("name")));
+            let count = self.catalog.config.name.encode_utf16().count();
+            ui.centered_fit(
+                Face::Regular,
+                11.5,
+                [panel_x, field_y + 56.0, panel_w, 18.0],
+                my3_muted(),
+                &format!("{count}/16 characters · Offline profile"),
+            );
+
+            let busy = self.worker.is_some()
+                || self.session_worker.is_some()
+                || self.launching
+                || self.launch_pending_tick;
+            let installed = horizon_client::official_install::ready(&self.home);
+            let (button_label, action, enabled) = if editing_name {
+                ("Save nickname", Action::FinishNameEdit, true)
+            } else if busy {
+                ("Please wait...", Action::Play, false)
+            } else if self.catalog.config.name.trim().is_empty() {
+                ("Enter a nickname first", Action::Play, false)
+            } else if installed {
+                ("Play", Action::Play, true)
+            } else {
+                ("Install & Play", Action::Play, true)
+            };
+            let button_y = field_y + 74.0;
+            button(
+                &mut ui,
+                &mut self.targets,
+                [panel_x, button_y, panel_w, 54.0],
+                button_label,
+                action,
+                enabled,
+            );
+            if !enabled {
+                self.targets.pop();
+            }
+
+            let status = self.error.as_deref().unwrap_or(&self.catalog.status);
+            let note = if !status.is_empty() {
+                status
+            } else if !installed {
+                "Minecraft will be installed automatically the first time you press Play."
+            } else {
+                "The nickname is used for offline multiplayer servers."
+            };
+            ui.centered_fit(
+                Face::Regular,
+                11.5,
+                [panel_x, button_y + 60.0, panel_w, 24.0],
+                my3_muted(),
+                note,
+            );
+
+            ui.finish();
+            if !r.render(&game::loading_frame(&b))? && !b.patches.is_empty() {
+                horizon_client::ui_theme::reset_atlas();
+            }
+            return Ok(());
+        }
+
         // ---- Top Header Bar (brand lockup ... account pill) ----
         ui.horizon_logo(18.0, 12.0, 28.0);
         let account_name = self
