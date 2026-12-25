@@ -8512,36 +8512,6 @@ impl Game<'_> {
     fn creative_tab_open(&self) -> bool {
         self.screen == Screen::Creative && !self.creative_screen.tab().inventory
     }
-    /// Enlarge the Java inventory panel and its hit targets on touch devices.
-    /// Rendering and input use inverse transforms around the same viewport centre.
-    fn touch_inventory_scale(&self) -> f32 {
-        if self.screen == Screen::Inventory && crate::touch_visible() {
-            1.20
-        } else {
-            1.0
-        }
-    }
-    fn inventory_input_point(&self, batch: &HudBatch, x: f32, y: f32) -> (f32, f32) {
-        let scale = self.touch_inventory_scale();
-        if scale == 1.0 {
-            return (x, y);
-        }
-        let (cx, cy) = (batch.width * 0.5, batch.height * 0.5);
-        (cx + (x - cx) / scale, cy + (y - cy) / scale)
-    }
-    fn inventory_display_rect(&self, batch: &HudBatch, rect: [f32; 4]) -> [f32; 4] {
-        let scale = self.touch_inventory_scale();
-        if scale == 1.0 {
-            return rect;
-        }
-        let (cx, cy) = (batch.width * 0.5, batch.height * 0.5);
-        [
-            cx + (rect[0] - cx) * scale,
-            cy + (rect[1] - cy) * scale,
-            rect[2] * scale,
-            rect[3] * scale,
-        ]
-    }
     fn inventory_origin(&self, batch: &HudBatch) -> (f32, f32) {
         if self.screen == Screen::Creative {
             return Self::creative_origin(batch);
@@ -8755,7 +8725,6 @@ impl Game<'_> {
         if self.book_covers_menu(batch.width) {
             return None;
         }
-        let (x, y) = self.inventory_input_point(batch, x, y);
         let (ox, oy) = self.inventory_origin(batch);
         self.slots().into_iter().find(|&i| {
             let (sx, sy) = self.slot_position(i);
@@ -8888,7 +8857,6 @@ impl Game<'_> {
             return;
         }
         let (ox, oy) = self.inventory_origin(batch);
-        let panel_start;
         {
             let atlas = &self.gui.atlas;
             batch.fill(
@@ -8899,8 +8867,6 @@ impl Game<'_> {
                 batch.height,
                 rgba(16, 16, 16, 160),
             );
-            // Leave the full-screen dim overlay untouched; only scale the panel and its contents.
-            panel_start = batch.vertices.len();
             let part = |batch: &mut HudBatch,
                         name: &str,
                         sx: f32,
@@ -9051,16 +9017,6 @@ impl Game<'_> {
         } else {
             None
         };
-        let touch_scale = self.touch_inventory_scale();
-        if touch_scale > 1.0 {
-            batch.scale_since(
-                panel_start,
-                batch.width * 0.5,
-                batch.height * 0.5,
-                touch_scale,
-                touch_scale,
-            );
-        }
         self.draw_carried(batch);
         self.draw_slot_tooltip(batch);
         self.draw_native_screen_tooltip(batch);
@@ -10128,8 +10084,12 @@ impl Game<'_> {
                 visible,
                 selected_tab_hovered: tab_hovered,
             });
-        let (x, y) = self.inventory_input_point(batch, self.cursor.0, self.cursor.1);
-        clicked_outside(f64::from(x), f64::from(y), image, book)
+        clicked_outside(
+            f64::from(self.cursor.0),
+            f64::from(self.cursor.1),
+            image,
+            book,
+        )
     }
     /// The open container screen's window: its place and size.
     fn container_image(&self, batch: &HudBatch) -> horizon_client::container_screen::Image {

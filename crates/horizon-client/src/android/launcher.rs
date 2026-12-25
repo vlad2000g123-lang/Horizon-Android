@@ -22,10 +22,6 @@ use std::{
     sync::{Arc, Mutex, mpsc},
     time::{Duration, Instant},
 };
-
-// The simplified Android launcher always uses the manually entered offline nickname.
-const ANDROID_OFFLINE_LAUNCH: bool = true;
-
 use winit::{
     application::ApplicationHandler,
     event::{DeviceEvent, DeviceId, ElementState, MouseButton, TouchPhase, WindowEvent},
@@ -202,7 +198,7 @@ impl Launcher {
             }
         }
         // Pre-warm Microsoft session in background at startup so pressing Play doesn't stall.
-        let prewarm_session_worker = if !ANDROID_OFFLINE_LAUNCH && crate::account::Accounts::load().selected().is_some() {
+        let prewarm_session_worker = if crate::account::Accounts::load().selected().is_some() {
             let id = catalog.config.microsoft_client_id.clone();
             let game_home = catalog.config.game_home(&home);
             let wardrobe_home = home.join("wardrobe");
@@ -533,7 +529,7 @@ impl Launcher {
                 self.error = None;
                 self.catalog.status = "Launching Minecraft 26.3...".into();
                 let game_home = self.catalog.config.game_home(&self.home);
-                if !ANDROID_OFFLINE_LAUNCH && !self.session_ready && crate::account::Accounts::load().selected().is_some() {
+                if !self.session_ready && crate::account::Accounts::load().selected().is_some() {
                     let id = self.catalog.config.microsoft_client_id.clone();
                     let wardrobe_home = self.home.join("wardrobe");
                     let (sender, receiver) = mpsc::channel();
@@ -602,7 +598,7 @@ impl Launcher {
             }
             self.catalog.config.keypad_controls = false;
             let game_home = self.catalog.config.game_home(&self.home);
-            if !ANDROID_OFFLINE_LAUNCH && !self.session_ready && crate::account::Accounts::load().selected().is_some() {
+            if !self.session_ready && crate::account::Accounts::load().selected().is_some() {
                 let id = self.catalog.config.microsoft_client_id.clone();
                 let wardrobe_home = self.home.join("wardrobe");
                 let (sender, receiver) = mpsc::channel();
@@ -636,7 +632,7 @@ impl Launcher {
             }
             self.session_ready = false;
             std::fs::create_dir_all(&game_home)?;
-            if ANDROID_OFFLINE_LAUNCH || crate::account::Accounts::load().selected().is_none() {
+            if crate::account::Accounts::load().selected().is_none() {
                 self.wardrobe
                     .prepare_game(&self.catalog.config.name, &game_home)?;
             }
@@ -676,9 +672,9 @@ impl Launcher {
                     .join(".local/horizon-client")
                     .join(horizon_core::VANILLA_VERSION),
                 game_home,
-                session_file: if ANDROID_OFFLINE_LAUNCH { None } else { self.prepared_session.take() },
+                session_file: self.prepared_session.take(),
                 offline_name: crate::catalog::truncate_player_name(&self.catalog.config.name),
-                server: if ANDROID_OFFLINE_LAUNCH { String::new() } else { self.catalog.config.server.clone() },
+                server: self.catalog.config.server.clone(),
                 control_socket: (!crate::PUBLIC_BUILD).then(|| self.home.join("control.json")),
                 extra_arguments,
                 open_gl: self.catalog.config.renderer == crate::catalog::RendererMode::OpenGl,

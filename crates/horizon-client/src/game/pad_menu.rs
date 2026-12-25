@@ -203,23 +203,17 @@ impl Game<'_> {
                 let (ox, oy) = self.inventory_origin(&batch);
                 targets.extend(self.slots().into_iter().map(|i| {
                     let (x, y) = self.slot_position(i);
-                    Target {
-                        rect: self.inventory_display_rect(&batch, [ox + x, oy + y, 16.0, 16.0]),
-                        kind: Kind::Slot,
-                    }
+                    slot(ox + x, oy + y)
                 }));
                 targets.extend(
                     self.station_targets()
                         .into_iter()
                         .map(|[x, y, w, h]| Target {
-                            rect: self.inventory_display_rect(&batch, [ox + x, oy + y, w, h]),
+                            rect: [ox + x, oy + y, w, h],
                             kind: Kind::Button,
                         }),
                 );
-                targets.extend(self.recipe_book_targets().into_iter().map(|mut target| {
-                    target.rect = self.inventory_display_rect(&batch, target.rect);
-                    target
-                }));
+                targets.extend(self.recipe_book_targets());
             }
             Screen::Creative => {
                 let (ox, oy) = Self::creative_origin(&batch);
@@ -278,8 +272,7 @@ impl Game<'_> {
                 Screen::Inventory => {
                     let (ox, oy) = self.inventory_origin(&batch);
                     let (x, y) = self.slot_position(self.selected);
-                    let rect = self.inventory_display_rect(&batch, [ox + x, oy + y, 16.0, 16.0]);
-                    if let Some(t) = at(rect[0], rect[1]) {
+                    if let Some(t) = at(ox + x, oy + y) {
                         return Some(t);
                     }
                 }
