@@ -405,7 +405,7 @@ pub struct Title {
     warning_check: Cell<[f32; 4]>,
     /// The bottom notice's `PlainTextButton` as last drawn: x, y, width, height.
     credits_button: Cell<[f32; 4]>,
-    /// `Название игры.allowsMultiplayer()` once the account's attributes are known.
+    /// `Бокси.allowsMultiplayer()` once the account's attributes are known.
     pub allows_multiplayer: bool,
     /// The ban screens `Gui.addInitialScreens` queued, shown once the title is up.
     ban_queue: std::collections::VecDeque<crate::ban_notice::Notice>,
@@ -532,7 +532,7 @@ fn world_info(world: &WorldEntry) -> crate::text::Text {
         return crate::text::Text::colored(
             lang::get_or(
                 "selectWorld.locked",
-                "Locked by another running instance of Название игры.",
+                "Locked by another running instance of Бокси.",
             ),
             0xFF5555,
         );
@@ -2060,7 +2060,7 @@ Running out of disk space while in game can lead to your world being damaged.",
                 "accessibility_onboarding",
                 get(
                     "accessibility.onboarding.screen.title",
-                    "Welcome to Название игры!
+                    "Welcome to Бокси!
 
 Would you like to enable the Narrator or visit the Accessibility Settings?",
                 ),
@@ -2141,7 +2141,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
                     ),
                     get(
                         "multiplayerWarning.message",
-                        "Caution: Online play is offered by third-party servers that are not owned, operated, or supervised by Название студии or Название компании. During online play, you may be exposed to unmoderated chat messages or other types of user-generated content that may not be suitable for everyone.",
+                        "Caution: Online play is offered by third-party servers that are not owned, operated, or supervised by Бокси гейм студио or Бокси гейм студио. During online play, you may be exposed to unmoderated chat messages or other types of user-generated content that may not be suitable for everyone.",
                     ),
                 ),
             ),
@@ -2180,7 +2180,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             ),
             _ => Narratable::button(b.label.clone(), rect, b.enabled),
         };
-        // TitleScreen.init adds the icon row after Название игры Realms and before
+        // TitleScreen.init adds the icon row after Бокси Realms and before
         // Options... and Quit Game, which Horizon draws first.
         narratable.order(match b.id {
             5..=7 => 1,
@@ -2274,18 +2274,18 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
                 }
                 #[cfg(target_os = "android")]
                 let version = format!(
-                    "Horizon {} (Rust) · Android v1.0.1",
+                    "Бокси {} · Android v1.0.1",
                     horizon_core::VANILLA_VERSION
                 );
                 #[cfg(not(target_os = "android"))]
-                let version = format!("Horizon {} (Rust)", horizon_core::VANILLA_VERSION);
+                let version = format!("Бокси {}", horizon_core::VANILLA_VERSION);
                 batch.text(atlas, &version, 2.0, h - 10.0, u32::MAX, true);
                 // A nightly names its build in the top-left corner, the one spot no button reaches at any GUI
                 // scale, so screenshots and reports say which build they come from.
                 if let Some(nightly) = horizon_core::release::nightly_label() {
                     batch.text(atlas, &nightly, 2.0, 2.0, u32::MAX, true);
                 }
-                let notice = "Not affiliated with Название студии or Название компании";
+                let notice = "Not affiliated with Бокси гейм студио or Бокси гейм студио";
                 // Keep the legal attribution as plain text; Multiplayer is the only title action.
                 self.credits_button.set([0.0; 4]);
                 batch.text(
@@ -2610,7 +2610,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
                         ),
                         lang::get_or(
                             "selectWorld.backupWarning.customized",
-                            "Unfortunately, we do not support customized worlds in this version of Название игры. We can still load this world and keep everything the way it was, but any newly generated terrain will no longer be customized. We're sorry for the inconvenience!",
+                            "Unfortunately, we do not support customized worlds in this version of Бокси. We can still load this world and keep everything the way it was, but any newly generated terrain will no longer be customized. We're sorry for the inconvenience!",
                         ),
                         u32::MAX,
                     ),
@@ -2794,7 +2794,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
                 crate::ui::menu_background(batch, atlas, 0.0, 0.0, w, h, false);
                 let message = lang::get_or(
                     "multiplayerWarning.message",
-                    "Caution: Online play is offered by third-party servers that are not owned, operated, or supervised by Название студии or Название компании. During online play, you may be exposed to unmoderated chat messages or other types of user-generated content that may not be suitable for everyone.",
+                    "Caution: Online play is offered by third-party servers that are not owned, operated, or supervised by Бокси гейм студио or Бокси гейм студио. During online play, you may be exposed to unmoderated chat messages or other types of user-generated content that may not be suitable for everyone.",
                 );
                 // The message sits in a text box `width - 100` wide with 4 px
                 // inside, left aligned (FittingMultiLineTextWidget).
@@ -4161,7 +4161,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             None => Mode::Main,
         };
     }
-    /// The account fetches vanilla starts in `Название игры`'s constructor
+    /// The account fetches vanilla starts in `Бокси`'s constructor
     /// (`userPropertiesFuture`, `profileFuture`), run once per launch on a thread, only
     /// for a real online session (offline and demo have none). Their result decides
     /// `allowsMultiplayer` and queues `Gui.addInitialScreens`' ban notices, which open
