@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Build Horizon's arm64-v8a Android APK (Horizon on Android): horizon-android as a
+"""Build Бокси's arm64-v8a Android APK (Бокси on Android): horizon-android as a
 NativeActivity library.
 
-The APK holds the game library, the launcher icon, Horizon Visuals and what prepares the game
+The APK holds the game library, the launcher icon, Бокси Visuals and what prepares the game
 files on the phone (the Java launchers in native/ and the exporters' sources), nothing of
 Minecraft: the resources
 horizon-prepare makes from the player's own copy are made on the phone, or copied there.
@@ -11,12 +11,12 @@ horizon-prepare makes from the player's own copy are made on the phone, or copie
     python3 packaging/android/build_apk.py --no-build      # package the library built last
     python3 packaging/android/build_apk.py --install       # and adb install it
     python3 packaging/android/build_apk.py --zip           # and a zip of it to send
-    python3 packaging/android/build_apk.py --dev           # Horizon Dev, beside the release
-    python3 packaging/android/build_apk.py --preview       # Horizon Preview, the organisation's CI build
+    python3 packaging/android/build_apk.py --dev           # Бокси Dev, beside the release
+    python3 packaging/android/build_apk.py --preview       # Бокси Preview, the organisation's CI build
 
 Needs the Android SDK (ANDROID_HOME, else the default folder) with the build-tools, platform and
 NDK pinned below, the aarch64-linux-android Rust target, cargo-ndk and a JDK (javac, keytool,
-apksigner). Without HORIZON_ANDROID_KEYSTORE it signs with a debug key kept in target/android.
+apksigner). Without БОКСИ_ANDROID_KEYSTORE it signs with a debug key kept in target/android.
 """
 
 import argparse
@@ -31,10 +31,10 @@ ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 
 APPLICATION_ID = "dev.horizon.android"
-LABEL = "Horizon"
+LABEL = "Бокси"
 # --dev and --preview: an app of its own, installed beside the release (which a build signed with
-# another key cannot install over), with its own folder (HorizonActivity.sharedFolder: HorizonDev,
-# HorizonPreview) and its own sign-in and game files. Preview is what horizon-rust/horizon-android's
+# another key cannot install over), with its own folder (БоксиActivity.sharedFolder: БоксиDev,
+# БоксиPreview) and its own sign-in and game files. Preview is what horizon-rust/horizon-android's
 # CI builds, signed with that repository's test key: the release key stays out of it.
 DEV_SUFFIX = ".dev"
 VARIANTS = {"dev": (DEV_SUFFIX, " Dev"), "preview": (".preview", " Preview")}
@@ -136,7 +136,7 @@ def zip_folder(folder, archive):
 def assets(out):
     """The APK's assets/: prepare-kit.zip (PREPARE_KIT, with the paths horizon-prepare reads),
     lowbudget.zip, the skin the setup draws the menus with (packaging/lowbudget/pack, made by its
-    make.py), and HorizonVisuals.zip, the shader pack the app puts in shaderpacks/ (also left in
+    make.py), and БоксиVisuals.zip, the shader pack the app puts in shaderpacks/ (also left in
     `out` for the release page)."""
     folder = out / "assets"
     shutil.rmtree(folder, ignore_errors=True)
@@ -148,13 +148,13 @@ def assets(out):
             for file in files:
                 kit.write(file, file.relative_to(ROOT).as_posix())
     zip_folder(HERE.parent / "lowbudget" / "pack", folder / "lowbudget.zip")
-    zip_folder(HERE.parent / "shaderpacks" / "horizon-visuals", folder / "HorizonVisuals.zip")
-    shutil.copyfile(folder / "HorizonVisuals.zip", out / "HorizonVisuals.zip")
+    zip_folder(HERE.parent / "shaderpacks" / "horizon-visuals", folder / "БоксиVisuals.zip")
+    shutil.copyfile(folder / "БоксиVisuals.zip", out / "БоксиVisuals.zip")
     return folder
 
 
 def compile_java(build_tools, android_jar, out):
-    """HorizonActivity and LauncherActivity (java/) as classes.dex."""
+    """БоксиActivity and LauncherActivity (java/) as classes.dex."""
     classes, dex = out / "classes", out / "dex"
     for folder in (classes, dex):
         shutil.rmtree(folder, ignore_errors=True)
@@ -193,7 +193,7 @@ def link_resources(aapt2, android_jar, out, assets, variant):
     compiled.mkdir()
     run(aapt2, "compile", "--dir", res, "-o", compiled)
     # Debuggable (adb's run-as reaches the app's own files) except when signed for a release.
-    debug = [] if os.environ.get("HORIZON_ANDROID_KEYSTORE") else ["--debug-mode"]
+    debug = [] if os.environ.get("БОКСИ_ANDROID_KEYSTORE") else ["--debug-mode"]
     run(
         aapt2, "link", "-o", out / "base.apk",
         "--manifest", out / "AndroidManifest.xml",
@@ -217,23 +217,23 @@ def add_code(base, libraries, dex, unsigned):
 
 
 def sign(build_tools, aligned, apk, out):
-    keystore = os.environ.get("HORIZON_ANDROID_KEYSTORE")
-    alias = os.environ.get("HORIZON_ANDROID_KEY_ALIAS", "horizon-debug")
+    keystore = os.environ.get("БОКСИ_ANDROID_KEYSTORE")
+    alias = os.environ.get("БОКСИ_ANDROID_KEY_ALIAS", "horizon-debug")
     env = dict(os.environ)
     if not keystore:
         keystore = out / "debug.keystore"
-        env["HORIZON_ANDROID_STORE_PASSWORD"] = env["HORIZON_ANDROID_KEY_PASSWORD"] = "android"
+        env["БОКСИ_ANDROID_STORE_PASSWORD"] = env["БОКСИ_ANDROID_KEY_PASSWORD"] = "android"
         if not keystore.exists():
             run(
                 "keytool", "-genkeypair", "-keystore", keystore, "-storepass", "android",
                 "-keypass", "android", "-alias", alias, "-keyalg", "RSA", "-keysize", "2048",
-                "-validity", "10000", "-dname", "CN=Horizon Android debug",
+                "-validity", "10000", "-dname", "CN=Бокси debug",
             )
     apksigner = tool(build_tools, "apksigner")
     run(
         apksigner, "sign", "--ks", keystore, "--ks-key-alias", alias,
-        "--ks-pass", "env:HORIZON_ANDROID_STORE_PASSWORD",
-        "--key-pass", "env:HORIZON_ANDROID_KEY_PASSWORD",
+        "--ks-pass", "env:БОКСИ_ANDROID_STORE_PASSWORD",
+        "--key-pass", "env:БОКСИ_ANDROID_KEY_PASSWORD",
         "--out", apk, aligned, env=env,
     )
     run(apksigner, "verify", apk)
@@ -259,11 +259,11 @@ def main():
     )
     parser.add_argument(
         "--dev", action="store_true",
-        help=f"Horizon Dev ({APPLICATION_ID}{DEV_SUFFIX}), installed beside the release",
+        help=f"Бокси Dev ({APPLICATION_ID}{DEV_SUFFIX}), installed beside the release",
     )
     parser.add_argument(
         "--preview", action="store_true",
-        help=f"Horizon Preview ({APPLICATION_ID}{VARIANTS['preview'][0]}), the organisation's CI build",
+        help=f"Бокси Preview ({APPLICATION_ID}{VARIANTS['preview'][0]}), the organisation's CI build",
     )
     args = parser.parse_args()
 
