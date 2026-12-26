@@ -917,6 +917,13 @@ impl ApplicationHandler for Launcher {
         if let Err(error) = self.controller_frame(events) {
             self.fail(error);
         }
+        if self.worker.is_some() {
+            let progress = *self.install.lock().unwrap_or_else(|e| e.into_inner());
+            self.install_transfer.observe(
+                progress.done as f64 / 1_048_576.0,
+                self.install_paused.load(std::sync::atomic::Ordering::Relaxed),
+            );
+        }
         if let (Some(window), Some(renderer)) = (&self.window, &mut self.renderer)
             && let Err(error) = crate::display::apply(window, renderer)
         {

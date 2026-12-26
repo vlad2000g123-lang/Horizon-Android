@@ -208,10 +208,18 @@ impl Download {
         Ok(file)
     }
     fn get(&self) -> Result<()> {
+        self.get_with_progress(|_| {})
+    }
+
+    /// Download in bounded chunks and report bytes as they arrive, not only
+    /// after a whole asset has finished. The callback receives bytes for this
+    /// file and is reset to zero whenever a retry starts.
+    fn get_with_progress(&self, progress: impl Fn(u64)) -> Result<()> {
         // Keep the opened inode while checking it: Android may unlink cache
         // entries between metadata, checksum validation and preparation.
         match fs::File::open(&self.path) {
             Ok(file) if file.metadata()?.len() == self.size && hash(&file)? == self.sha1 => {
+                progress(self.size);
                 return Ok(());
             }
             Ok(_) => {}
@@ -226,6 +234,7 @@ impl Download {
         }
         let partial = self.path.with_extension("partial");
         for attempt in 0..3 {
+            progress(0);
             let result = (|| -> Result<()> {
                 // Recreate on every retry, not only before the first attempt.
                 fs::create_dir_all(self.path.parent().ok_or("Missing download directory")?)?;
@@ -235,18 +244,30 @@ impl Download {
                     .into_reader()
                     .take(self.size + 1);
                 let mut output = fs::File::create(&partial)?;
-                let count = std::io::copy(&mut input, &mut output)?;
+                let mut buffer = [0u8; 256 * 1024];
+                let mut count = 0u64;
+                loop {
+                    let read = input.read(&mut buffer)?;
+                    if read == 0 {
+                        break;
+                    }
+                    output.write_all(&buffer[..read])?;
+                    count = count.saturating_add(read as u64);
+                    progress(count.min(self.size));
+                }
                 output.flush()?;
                 drop(output);
                 if count != self.size || hash(fs::File::open(&partial)?)? != self.sha1 {
                     return Err("Mojang file checksum or size mismatch".into());
                 }
                 fs::rename(&partial, &self.path)?;
+                progress(self.size);
                 Ok(())
             })();
             if result.is_ok() {
                 return result;
             }
+            progress(0);
             let _ = fs::remove_file(&partial);
             if attempt == 2 {
                 return result.map_err(|error| {
@@ -421,15 +442,22 @@ pub fn install_with_progress(home: &Path, progress: impl Fn(InstallProgress) + S
                     }
                     let i = next.fetch_add(1, Ordering::Relaxed);
                     let Some(file) = files.get(i) else { break };
-                    if let Err(e) = file.get() {
+                    let reported = AtomicU64::new(0);
+                    let result = file.get_with_progress(|file_done| {
+                        let previous = reported.swap(file_done, Ordering::Relaxed);
+                        let aggregate = if file_done >= previous {
+                            done.fetch_add(file_done - previous, Ordering::Relaxed)
+                                + (file_done - previous)
+                        } else {
+                            done.fetch_sub(previous - file_done, Ordering::Relaxed)
+                                .saturating_sub(previous - file_done)
+                        };
+                        report(InstallStage::Download, aggregate, total);
+                    });
+                    if let Err(e) = result {
                         *error.lock().unwrap() = Some(e.to_string());
                         break;
                     }
-                    report(
-                        InstallStage::Download,
-                        done.fetch_add(file.size, Ordering::Relaxed) + file.size,
-                        total,
-                    );
                 }
             });
         }

@@ -8512,21 +8512,27 @@ impl Game<'_> {
     fn creative_tab_open(&self) -> bool {
         self.screen == Screen::Creative && !self.creative_screen.tab().inventory
     }
-    /// Enlarge the Java inventory panel and its hit targets on touch devices.
-    /// Rendering and input use inverse transforms around the same viewport centre.
+    /// Enlarge the Java container into a touch-friendly mobile surface.
+    /// Keep its top edge anchored so the player preview never slides above the
+    /// viewport; rendering, hit testing and gamepad focus share the same pivot.
     fn touch_inventory_scale(&self) -> f32 {
         if self.screen == Screen::Inventory && crate::touch_visible() {
-            1.20
+            1.25
         } else {
             1.0
         }
+    }
+    fn inventory_scale_pivot(&self, batch: &HudBatch) -> (f32, f32) {
+        let (ox, oy) = self.inventory_origin(batch);
+        let width = self.native_screen_width().unwrap_or(176.0);
+        (ox + width * 0.5, oy)
     }
     fn inventory_input_point(&self, batch: &HudBatch, x: f32, y: f32) -> (f32, f32) {
         let scale = self.touch_inventory_scale();
         if scale == 1.0 {
             return (x, y);
         }
-        let (cx, cy) = (batch.width * 0.5, batch.height * 0.5);
+        let (cx, cy) = self.inventory_scale_pivot(batch);
         (cx + (x - cx) / scale, cy + (y - cy) / scale)
     }
     fn inventory_display_rect(&self, batch: &HudBatch, rect: [f32; 4]) -> [f32; 4] {
@@ -8534,7 +8540,7 @@ impl Game<'_> {
         if scale == 1.0 {
             return rect;
         }
-        let (cx, cy) = (batch.width * 0.5, batch.height * 0.5);
+        let (cx, cy) = self.inventory_scale_pivot(batch);
         [
             cx + (rect[0] - cx) * scale,
             cy + (rect[1] - cy) * scale,
@@ -9053,13 +9059,8 @@ impl Game<'_> {
         };
         let touch_scale = self.touch_inventory_scale();
         if touch_scale > 1.0 {
-            batch.scale_since(
-                panel_start,
-                batch.width * 0.5,
-                batch.height * 0.5,
-                touch_scale,
-                touch_scale,
-            );
+            let (pivot_x, pivot_y) = self.inventory_scale_pivot(batch);
+            batch.scale_since(panel_start, pivot_x, pivot_y, touch_scale, touch_scale);
         }
         self.draw_carried(batch);
         self.draw_slot_tooltip(batch);
