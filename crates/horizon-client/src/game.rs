@@ -8684,20 +8684,28 @@ impl Game<'_> {
         if self.screen == Screen::Creative {
             return Self::creative_origin(batch);
         }
-        if self.mobile_touch_inventory() {
-            let (x, y) = batch.centered_origin(288.0, 166.0);
-            return (x + self.recipe_book_shift(batch.width).min(36.0), y);
-        }
-        // Every container uses its native single-column width. The player's
-        // inventory is below the container grid, never in a second side pane.
-        let width = self.native_screen_width().unwrap_or(176.0);
-        let height = if self.mobile_touch_container_layout() {
-            self.mobile_container_panel_height()
+        let mobile_container = self.mobile_touch_container_layout();
+        let (width, height, left_shift) = if mobile_container {
+            let (width, shift) = self.mobile_container_left_geometry();
+            (width, self.mobile_container_panel_height(), shift)
+        } else if self.mobile_touch_inventory() {
+            (288.0, 166.0, 0.0)
         } else {
-            self.screen_height()
+            (
+                self.native_screen_width().unwrap_or(176.0),
+                self.screen_height(),
+                0.0,
+            )
+        };
+        let recipe_shift = if mobile_container {
+            0.0
+        } else if self.mobile_touch_inventory() {
+            self.recipe_book_shift(batch.width).min(36.0)
+        } else {
+            self.recipe_book_shift(batch.width)
         };
         let (x, y) = batch.centered_origin(width, height);
-        (x + self.recipe_book_shift(batch.width), y)
+        (x - left_shift + recipe_shift, y)
     }
     /// Slot ids: 0..36 player inventory, 100..109 crafting grid, 200 result.
     fn container_kind(&self) -> Option<&BlockEntity> {
