@@ -94,9 +94,9 @@ impl Login {
             .and_then(|name| self.saved_accounts.iter().find(|a| a.name == name))
             .map(|a| match a.provider {
                 account::Provider::Ely => "Ely.by",
-                account::Provider::Microsoft => "Название компании",
+                account::Provider::Microsoft => "Бокси гейм студио",
             })
-            .unwrap_or("Название компании")
+            .unwrap_or("Бокси гейм студио")
     }
 
     pub fn status(&self, offline_name: &str) -> String {
@@ -150,7 +150,7 @@ impl Login {
                 }))
         {
             self.message =
-                "Сначала зарегистрируйте публичное приложение «Название компании» и введите его идентификатор клиента."
+                "Сначала зарегистрируйте публичное приложение «Бокси гейм студио» и введите его идентификатор клиента."
                     .into();
             return;
         }
@@ -236,7 +236,7 @@ impl Login {
     pub fn copy_code(&mut self) {
         if let Some(SignInState::Code(code)) = &self.state {
             self.message = if crate::platform::copy_login_code(&code.user_code) {
-                "Код скопирован. Вставьте его на странице «Название компании».".into()
+                "Код скопирован. Вставьте его на странице «Бокси гейм студио».".into()
             } else {
                 "Could not copy the code. Try again.".into()
             };
@@ -397,9 +397,9 @@ impl Login {
                     format!("Sign in to use {name}")
                 }
             } else {
-                "Профиль Xbox и «Название игры»".into()
+                "Профиль Xbox и «Бокси»".into()
             };
-            ("Учётная запись «Название компании»", line)
+            ("Учётная запись «Бокси гейм студио»", line)
         };
         if !self.providers {
             let back = [x + 16.0, y + 14.0, 44.0, 44.0];
@@ -486,8 +486,8 @@ impl Login {
             let slate = login_muted();
             for (i, (label, note, action, mark, badge_col)) in [
                 (
-                    "Название компании",
-                    "Xbox и «Название игры»",
+                    "Бокси гейм студио",
+                    "Xbox и «Бокси»",
                     Action::MicrosoftAccount,
                     "M",
                     emerald,
@@ -615,7 +615,7 @@ impl Login {
                 let detail = if account.provider == account::Provider::Ely {
                     "Ely.by"
                 } else {
-                    "Название компании"
+                    "Бокси гейм студио"
                 };
                 let current = self.profile.as_deref() == Some(account.name.as_str());
                 let cy = content_y + (row + 1) as f32 * (row_h + row_gap);
@@ -880,9 +880,9 @@ impl Login {
             card[1] + 60.0,
             login_muted(),
             if self.signed_in {
-                "Название компании · Подключено"
+                "Бокси гейм студио · Подключено"
             } else {
-                "Название компании · Не подключено"
+                "Бокси гейм студио · Не подключено"
             },
         );
 
@@ -940,7 +940,7 @@ impl Login {
             let text = if self.signed_in {
                 "Your account is saved on this device. Sessions renew automatically."
             } else {
-                "Вход выполняется в браузере «Название компании»; приложение не получает ваш пароль."
+                "Вход выполняется в браузере «Бокси гейм студио»; приложение не получает ваш пароль."
             };
             row_y = paragraph(ui, x + 20.0, row_y, w - 40.0, text, login_muted(), 2) + 8.0;
         }
@@ -968,7 +968,7 @@ impl Login {
                 ui,
                 targets,
                 [x + 20.0, row_y, w - 40.0, footer_h],
-                "Запросить разрешение API «Название игры»",
+                "Запросить разрешение API «Бокси»",
                 Action::ReviewApp,
                 false,
             );
@@ -978,7 +978,7 @@ impl Login {
         } else if self.pending() {
             ("Restart browser sign-in", Action::SignIn)
         } else if self.signed_in {
-            ("Сменить учётную запись «Название компании»", Action::SignIn)
+            ("Сменить учётную запись «Бокси гейм студио»", Action::SignIn)
         } else {
             ("Sign in with browser", Action::SignIn)
         };
