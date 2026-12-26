@@ -4278,6 +4278,9 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             Mode::Onboarding(_) => self.onboarding_close(),
             // ConfirmScreen.keyPressed: Escape answers no, which runs `next`.
             Mode::BanNotice(_) => self.next_ban_notice(),
+            // The Android client has no title menu; keep the server list as
+            // the only navigation destination after leaving a sub-screen.
+            Mode::Multiplayer(_) if cfg!(target_os = "android") => {}
             _ => self.mode = Mode::Main,
         }
     }
