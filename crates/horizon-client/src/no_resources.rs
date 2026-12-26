@@ -7,13 +7,13 @@ use crate::ui_theme::{self, Face, Ui, color};
 /// The launcher's download page.
 pub const DOWNLOAD_URL: &str = "https://playhorizon.dev";
 
-const TITLE: &str = "Запустите Бокси через лаунчер";
+const TITLE: &str = "Start Бокси from the launcher";
 const PARAGRAPHS: [&str; 3] = [
-    "Это игра Бокси, которую устанавливает и запускает лаунчер. On its own it has none of \
+    "This is the game Бокси that the launcher installs and starts. On its own it has none of \
      Minecraft's files, so it can't start.",
-    "Для работы Бокси нужна ваша копия Minecraft: Java Edition. The launcher signs you in and \
+    "Бокси needs your own copy of Minecraft: Java Edition. The launcher signs you in and \
      prepares the game files from it.",
-    "Скачайте лаунчер на playhorizon.dev и нажмите в нём «Играть».",
+    "Download the launcher at playhorizon.dev, then press Play there.",
 ];
 const COLUMN: f32 = 560.0;
 const BUTTON_GAP: f32 = 12.0;
