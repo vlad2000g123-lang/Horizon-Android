@@ -759,7 +759,7 @@ class LauncherOverhaulTests(unittest.TestCase):
 
         # 5. Homepage shows selected Renderer mode and downloaded version Changelogs
         self.assertIn("Renderer: {}", launcher_pages)
-        self.assertIn("CHANGELOG — MINECRAFT 26.3 • HORIZON ANDROID", launcher_pages)
+        self.assertIn("CHANGELOG — MINECRAFT 26.3 • БОКСИ", launcher_pages)
 
         # 6. Duplicate control preset name confirmation dialog (Save to replace or Cancel)
         self.assertIn("pub duplicate_name_confirm_open: bool,", editor)
