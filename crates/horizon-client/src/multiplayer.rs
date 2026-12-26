@@ -1013,7 +1013,7 @@ impl Screen {
                     batch,
                     caret,
                     focused_at,
-                    "Ник в сети (3–16 символов)",
+                    "Ник в сети (1–16 символов без пробелов)",
                     player_name,
                     PLAYER_NAME,
                     16,

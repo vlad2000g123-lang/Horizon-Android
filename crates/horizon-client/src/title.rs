@@ -650,7 +650,7 @@ fn rolls_user_splash(text: &str, seed: u64, date: (u32, u32)) -> bool {
 }
 
 impl Title {
-    /// Names the player for the `<NAME> IS YOU` splash; `name` is only asked for when that splash was rolled.
+    /// Stores the current offline profile name and uses it for the optional splash text.
     pub fn with_user(mut self, name: impl FnOnce() -> String) -> Self {
         let name = name();
         self.player_name = name.clone();

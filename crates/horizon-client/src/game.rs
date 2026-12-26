@@ -11733,7 +11733,7 @@ impl Game<'_> {
             } => self.open_world(&folder, Some(&name), seed, creative, Some(&options))?,
             Action::Connect { address, lan, name } => {
                 if !horizon_client::offline_name::is_valid(&name) {
-                    return Err("Ник должен содержать 3–16 латинских букв, цифр или подчёркивание.".into());
+                    return Err("Ник должен содержать от 1 до 16 печатных ASCII-символов без пробелов.".into());
                 }
                 self.options.player_name = Some(name.clone());
                 self.connect_server_with_options(&address, &name, None, lan)?
