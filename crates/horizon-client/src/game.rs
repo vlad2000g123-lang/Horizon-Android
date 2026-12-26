@@ -8597,8 +8597,8 @@ impl Game<'_> {
         }
         let (mask_x, mask_y, mask_width) = self.mobile_container_left_mask();
         let panel_height = self.mobile_container_panel_height();
-        // Container rows remain at the top. The player's 27 inventory slots
-        // and hotbar are stacked below them, as in Bedrock's touch menu.
+        // Hide the vanilla inventory strip in the left-hand container menu;
+        // the player's inventory is presented in a separate, full-height pane.
         let starts_after_container = self.chest_rows().is_some()
             || self.container_block_is_shulker()
             || matches!(self.container_kind(), Some(BlockEntity::Crafter(_)));
@@ -8608,29 +8608,66 @@ impl Game<'_> {
             (mask_y - 16.0).max(0.0)
         }
         .clamp(0.0, panel_height);
-        let x = ox + mask_x;
-        let y = oy + panel_y;
-        let height = (panel_height - panel_y).max(0.0);
+        let mask_x = ox + mask_x;
+        let mask_y = oy + panel_y;
+        let mask_height = (panel_height - panel_y).max(0.0);
         let atlas = &self.gui.atlas;
 
-        batch.fill(atlas, x, y, mask_width, height, rgba(42, 44, 47, 248));
-        batch.fill(atlas, x, y, mask_width, 1.0, rgba(126, 130, 136, 255));
-        batch.fill(atlas, x, y + height - 1.0, mask_width, 1.0, rgba(12, 13, 15, 255));
-        batch.fill(atlas, x, y, 1.0, height, rgba(126, 130, 136, 255));
-        batch.fill(atlas, x + mask_width - 1.0, y, 1.0, height, rgba(12, 13, 15, 255));
+        batch.fill(atlas, mask_x, mask_y, mask_width, mask_height, rgba(42, 44, 47, 248));
+        batch.fill(atlas, mask_x, mask_y, mask_width, 1.0, rgba(126, 130, 136, 255));
+        batch.fill(
+            atlas,
+            mask_x,
+            mask_y + mask_height - 1.0,
+            mask_width,
+            1.0,
+            rgba(12, 13, 15, 255),
+        );
+
+        // Bedrock-style side-by-side layout: container/menu controls on the
+        // left, the complete 9x3 player inventory and hotbar on the right.
+        let (left_width, left_shift) = self.mobile_container_left_geometry();
+        let player_x = ox + left_width + left_shift + 8.0;
+        let player_y = oy;
+        let player_width = 166.0;
+        batch.fill(
+            atlas,
+            player_x,
+            player_y,
+            player_width,
+            panel_height,
+            rgba(42, 44, 47, 248),
+        );
+        batch.fill(atlas, player_x, player_y, player_width, 1.0, rgba(126, 130, 136, 255));
+        batch.fill(
+            atlas,
+            player_x,
+            player_y + panel_height - 1.0,
+            player_width,
+            1.0,
+            rgba(12, 13, 15, 255),
+        );
+        batch.fill(atlas, player_x, player_y, 1.0, panel_height, rgba(126, 130, 136, 255));
+        batch.fill(
+            atlas,
+            player_x + player_width - 1.0,
+            player_y,
+            1.0,
+            panel_height,
+            rgba(12, 13, 15, 255),
+        );
 
         let inventory = self.translate("container.inventory", "Инвентарь");
         batch.text(
             atlas,
             &inventory,
-            x + 8.0,
-            y + 4.0,
+            player_x + 8.0,
+            player_y + 5.0,
             rgba(238, 238, 238, 255),
             false,
         );
 
-        // Recreate the slot wells after masking the vanilla player-inventory
-        // area. Item drawing and touch hit testing still use slot_position().
+        // Slot hitboxes use the same relocated coordinates in slot_position().
         for slot in 0..36 {
             let (sx, sy) = self.slot_position(slot);
             let sx = ox + sx - 1.0;
@@ -8639,19 +8676,26 @@ impl Game<'_> {
             batch.fill(atlas, sx + 1.0, sy + 1.0, 16.0, 16.0, rgba(76, 79, 83, 255));
         }
     }
-    /// The mobile layout is designed at its natural height; only older
-    /// container screens retain the legacy scale-up transform.
+    /// Enlarge the complete touch menu (slots, item icons, recipe buttons and
+    /// machine controls) together. The same transform is inverted by input
+    /// hit-testing, so the visible target and the tap target always agree.
     fn touch_inventory_scale(&self, batch: &HudBatch) -> f32 {
-        if self.mobile_touch_inventory()
-            || self.mobile_touch_container_layout()
-            || self.screen != Screen::Inventory
-            || !crate::touch_visible()
-        {
+        if self.mobile_touch_inventory() || self.mobile_touch_container_layout() {
+            let (width, height) = if self.mobile_touch_inventory() {
+                (288.0, 166.0)
+            } else {
+                (
+                    self.mobile_container_left_geometry().0 + 174.0,
+                    self.mobile_container_panel_height(),
+                )
+            };
+            let fit_x = (batch.width - 12.0) / width.max(1.0);
+            let fit_y = (batch.height - 12.0) / height.max(1.0);
+            return fit_x.min(fit_y).clamp(0.85, 1.65);
+        }
+        if self.screen != Screen::Inventory || !crate::touch_visible() {
             return 1.0;
         }
-        // Keep the entire enlarged panel inside the viewport. On short
-        // phone layouts, reduce the multiplier just enough to protect the
-        // armor/player preview at the top and the hotbar at the bottom.
         let panel_height = self.screen_height().max(1.0);
         let origin_y = ((batch.height - panel_height) * 0.5).max(0.0);
         let available = (batch.height - 4.0 - origin_y) / panel_height;
@@ -8659,6 +8703,16 @@ impl Game<'_> {
     }
     fn inventory_scale_pivot(&self, batch: &HudBatch) -> (f32, f32) {
         let (ox, oy) = self.inventory_origin(batch);
+        if self.mobile_touch_inventory() {
+            return (ox + 144.0, oy + 83.0);
+        }
+        if self.mobile_touch_container_layout() {
+            let width = self.mobile_container_left_geometry().0 + 174.0;
+            return (
+                ox + width * 0.5,
+                oy + self.mobile_container_panel_height() * 0.5,
+            );
+        }
         let width = self.native_screen_width().unwrap_or(176.0);
         (ox + width * 0.5, oy)
     }
@@ -8689,8 +8743,12 @@ impl Game<'_> {
         }
         let mobile_container = self.mobile_touch_container_layout();
         let (width, height, left_shift) = if mobile_container {
-            let (width, shift) = self.mobile_container_left_geometry();
-            (width, self.mobile_container_panel_height(), shift)
+            let (left_width, shift) = self.mobile_container_left_geometry();
+            (
+                left_width + 174.0,
+                self.mobile_container_panel_height(),
+                shift,
+            )
         } else if self.mobile_touch_inventory() {
             (288.0, 166.0, 0.0)
         } else {
@@ -8833,6 +8891,18 @@ impl Game<'_> {
     }
     /// InventoryMenu / CraftingMenu slot layouts.
     fn slot_position(&self, i: usize) -> (f32, f32) {
+        if self.mobile_touch_container_layout() && i < 36 {
+            let (left_width, left_shift) = self.mobile_container_left_geometry();
+            let player_x = left_width + left_shift + 9.0;
+            return match i {
+                0..9 => (player_x + i as f32 * 18.0, 103.0),
+                9..36 => (
+                    player_x + ((i - 9) % 9) as f32 * 18.0,
+                    31.0 + ((i - 9) / 9) as f32 * 18.0,
+                ),
+                _ => (0.0, 0.0),
+            };
+        }
         if self.mobile_touch_inventory() {
             // Left column: armor and offhand around the full player preview.
             // Lower-left: 2x2 crafting. Right: 3x9 inventory and hotbar.
@@ -9270,7 +9340,7 @@ impl Game<'_> {
             None
         };
         let touch_scale = self.touch_inventory_scale(batch);
-        if touch_scale > 1.0 {
+        if (touch_scale - 1.0).abs() > 0.001 {
             let (pivot_x, pivot_y) = self.inventory_scale_pivot(batch);
             batch.scale_since(panel_start, pivot_x, pivot_y, touch_scale, touch_scale);
         }
@@ -21774,6 +21844,12 @@ pub fn run() -> Result<()> {
     let Some(mut options) = Options::read()? else {
         return Ok(());
     };
+    // Android is a server-first client: do not show the title menu on a fresh
+    // launch. An explicit launcher/command-line server still takes priority.
+    #[cfg(target_os = "android")]
+    if options.server.is_none() && options.world.is_none() {
+        options.server = Some("hellmind.net".to_owned());
+    }
     if options.execution_role == execution_role::ExecutionRole::DedicatedServer
         && !dedicated::preflight(&mut options)?
     {
