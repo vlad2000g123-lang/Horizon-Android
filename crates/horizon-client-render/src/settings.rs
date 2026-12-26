@@ -377,8 +377,15 @@ impl Settings {
                 if settings.language == "en_us" {
                     settings.language = "ru_ru".into();
                     settings.file.set("lang", crate::options_file::V::Str("ru_ru".into()));
+                    // Persist the migration before writing its marker. If this
+                    // write fails, the next launch must retry the migration.
+                    if fs::write(path, settings.serialize()).is_ok() {
+                        let _ = fs::write(marker, "ru_ru\n");
+                    }
+                } else {
+                    // Preserve any language the player had selected explicitly.
+                    let _ = fs::write(marker, "ru_ru\n");
                 }
-                let _ = fs::write(marker, "ru_ru\n");
             }
         }
         settings.describe_for_crashes();
