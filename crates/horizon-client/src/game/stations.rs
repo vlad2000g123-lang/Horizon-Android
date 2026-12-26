@@ -1588,8 +1588,8 @@ impl Game<'_> {
                 let (tx, ty) = kind.title_pos();
                 batch.text_styled(atlas, &title, ox + tx, oy + ty, GREY, false);
                 if !self.mobile_touch_container_layout() {
-                batch.text(atlas, &inventory_label, ox + 8.0, oy + 72.0, GREY, false);
-            }
+                    batch.text(atlas, &inventory_label, ox + 8.0, oy + 72.0, GREY, false);
+                }
             }
             if kind == Kind::Cartography {
                 self.draw_cartography(batch, ox, oy);

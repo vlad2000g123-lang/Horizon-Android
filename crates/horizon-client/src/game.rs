@@ -8575,11 +8575,19 @@ impl Game<'_> {
     /// textures. Mask it so the player's items appear only in the right pane.
     fn mobile_container_left_mask(&self) -> (f32, f32, f32) {
         let (left_width, _) = self.mobile_container_left_geometry();
-        if self.station.as_ref().is_some_and(|s| s.kind == stations::Kind::Merchant) {
+        if self
+            .station
+            .as_ref()
+            .is_some_and(|s| s.kind == stations::Kind::Merchant)
+        {
             // Merchant offers occupy the lower left; only mask its inventory grid.
             return (106.0, 83.0, 166.0);
         }
-        if self.station.as_ref().is_some_and(|s| s.kind == stations::Kind::Beacon) {
+        if self
+            .station
+            .as_ref()
+            .is_some_and(|s| s.kind == stations::Kind::Beacon)
+        {
             return (0.0, 136.0, left_width);
         }
         if let Some(y) = self.native_screen_inventory_y() {
@@ -8630,7 +8638,14 @@ impl Game<'_> {
         batch.fill(atlas, x, y, 1.0, 166.0, rgba(116, 121, 130, 230));
         batch.fill(atlas, x + 175.0, y, 1.0, 166.0, rgba(8, 9, 11, 255));
         let inventory = self.translate("container.inventory", "Inventory");
-        batch.text(atlas, &inventory, x + 8.0, y + 8.0, rgba(64, 64, 64, 255), false);
+        batch.text(
+            atlas,
+            &inventory,
+            x + 8.0,
+            y + 8.0,
+            rgba(64, 64, 64, 255),
+            false,
+        );
         for slot in 0..36 {
             let (sx, sy) = self.slot_position(slot);
             let sx = ox + sx - 1.0;
@@ -8692,13 +8707,24 @@ impl Game<'_> {
             (288.0, 166.0, 0.0)
         } else if mobile_container {
             let (left_width, shift) = self.mobile_container_left_geometry();
-            (left_width + 8.0 + 176.0, self.mobile_container_panel_height(), shift)
+            (
+                left_width + 8.0 + 176.0,
+                self.mobile_container_panel_height(),
+                shift,
+            )
         } else {
-            (self.native_screen_width().unwrap_or(176.0), self.screen_height(), 0.0)
+            (
+                self.native_screen_width().unwrap_or(176.0),
+                self.screen_height(),
+                0.0,
+            )
         };
-        let recipe_shift = if self.mobile_touch_inventory() || mobile_container {
-            // Keep space for the recipe book without pushing either pane
-            // beyond the width available on a landscape phone.
+        let recipe_shift = if mobile_container {
+            // The paired panes already use the full landscape width.
+            0.0
+        } else if self.mobile_touch_inventory() {
+            // Reserve a strip for the recipe book without pushing the wide
+            // panel off a small landscape display.
             self.recipe_book_shift(batch.width).min(36.0)
         } else {
             self.recipe_book_shift(batch.width)
@@ -9242,8 +9268,8 @@ impl Game<'_> {
                     if self.craft_size == 3 {
                         let inventory = self.translate("container.inventory", "Inventory");
                         if !self.mobile_touch_container_layout() {
-                        batch.text(atlas, &inventory, ox + 8.0, oy + 72.0, grey, false);
-                    }
+                            batch.text(atlas, &inventory, ox + 8.0, oy + 72.0, grey, false);
+                        }
                     }
                 }
             }
