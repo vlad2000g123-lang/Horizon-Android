@@ -94,9 +94,9 @@ impl Login {
             .and_then(|name| self.saved_accounts.iter().find(|a| a.name == name))
             .map(|a| match a.provider {
                 account::Provider::Ely => "Ely.by",
-                account::Provider::Microsoft => "Microsoft",
+                account::Provider::Microsoft => "Название компании",
             })
-            .unwrap_or("Microsoft")
+            .unwrap_or("Название компании")
     }
 
     pub fn status(&self, offline_name: &str) -> String {
@@ -150,7 +150,7 @@ impl Login {
                 }))
         {
             self.message =
-                "Register our Microsoft public client application first, then enter its client ID."
+                "Сначала зарегистрируйте публичное приложение «Название компании» и введите его идентификатор клиента."
                     .into();
             return;
         }
@@ -236,7 +236,7 @@ impl Login {
     pub fn copy_code(&mut self) {
         if let Some(SignInState::Code(code)) = &self.state {
             self.message = if crate::platform::copy_login_code(&code.user_code) {
-                "Code copied. Paste it on the Microsoft page.".into()
+                "Код скопирован. Вставьте его на странице «Название компании».".into()
             } else {
                 "Could not copy the code. Try again.".into()
             };
@@ -397,9 +397,9 @@ impl Login {
                     format!("Sign in to use {name}")
                 }
             } else {
-                "Xbox and Minecraft profile".into()
+                "Профиль Xbox и «Название игры»".into()
             };
-            ("Microsoft account", line)
+            ("Учётная запись «Название компании»", line)
         };
         if !self.providers {
             let back = [x + 16.0, y + 14.0, 44.0, 44.0];
@@ -486,8 +486,8 @@ impl Login {
             let slate = login_muted();
             for (i, (label, note, action, mark, badge_col)) in [
                 (
-                    "Microsoft",
-                    "Xbox & Minecraft",
+                    "Название компании",
+                    "Xbox и «Название игры»",
                     Action::MicrosoftAccount,
                     "M",
                     emerald,
@@ -615,7 +615,7 @@ impl Login {
                 let detail = if account.provider == account::Provider::Ely {
                     "Ely.by"
                 } else {
-                    "Microsoft"
+                    "Название компании"
                 };
                 let current = self.profile.as_deref() == Some(account.name.as_str());
                 let cy = content_y + (row + 1) as f32 * (row_h + row_gap);
@@ -880,9 +880,9 @@ impl Login {
             card[1] + 60.0,
             login_muted(),
             if self.signed_in {
-                "Microsoft · Connected"
+                "Название компании · Подключено"
             } else {
-                "Microsoft · Not connected"
+                "Название компании · Не подключено"
             },
         );
 
@@ -940,7 +940,7 @@ impl Login {
             let text = if self.signed_in {
                 "Your account is saved on this device. Sessions renew automatically."
             } else {
-                "You sign in inside Microsoft's browser; this app never sees your password."
+                "Вход выполняется в браузере «Название компании»; приложение не получает ваш пароль."
             };
             row_y = paragraph(ui, x + 20.0, row_y, w - 40.0, text, login_muted(), 2) + 8.0;
         }
@@ -968,7 +968,7 @@ impl Login {
                 ui,
                 targets,
                 [x + 20.0, row_y, w - 40.0, footer_h],
-                "Request Minecraft API approval",
+                "Запросить разрешение API «Название игры»",
                 Action::ReviewApp,
                 false,
             );
@@ -978,7 +978,7 @@ impl Login {
         } else if self.pending() {
             ("Restart browser sign-in", Action::SignIn)
         } else if self.signed_in {
-            ("Switch Microsoft account", Action::SignIn)
+            ("Сменить учётную запись «Название компании»", Action::SignIn)
         } else {
             ("Sign in with browser", Action::SignIn)
         };

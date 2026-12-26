@@ -8691,7 +8691,12 @@ impl Game<'_> {
         // Every container uses its native single-column width. The player's
         // inventory is below the container grid, never in a second side pane.
         let width = self.native_screen_width().unwrap_or(176.0);
-        let (x, y) = batch.centered_origin(width, self.screen_height());
+        let height = if self.mobile_touch_container_layout() {
+            self.mobile_container_panel_height()
+        } else {
+            self.screen_height()
+        };
+        let (x, y) = batch.centered_origin(width, height);
         (x + self.recipe_book_shift(batch.width), y)
     }
     /// Slot ids: 0..36 player inventory, 100..109 crafting grid, 200 result.

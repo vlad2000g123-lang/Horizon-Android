@@ -178,7 +178,11 @@ impl Language {
                 .replace("Microsoft", "Название компании")
                 .replace("MICROSOFT", "Название компании")
                 .replace("Minecraft", "Название игры")
-                .replace("MINECRAFT", "Название игры");
+                .replace("MINECRAFT", "Название игры")
+                .replace("mojang studios", "Название студии")
+                .replace("mojang", "Название студии")
+                .replace("microsoft", "Название компании")
+                .replace("minecraft", "Название игры");
         }
         let bidirectional = available(sources)
             .iter()

@@ -112,6 +112,16 @@ mod tests {
     }
 
     #[test]
+    fn saving_a_name_replaces_the_last_used_profile() {
+        let d = dir("save-last-used");
+        save(&d, "Alex_2").unwrap();
+        assert_eq!(load_or_create(&d), "Alex_2");
+        save(&d, "Player00042").unwrap();
+        assert_eq!(load_or_create(&d), "Player00042");
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
     fn invalid_names_are_replaced() {
         for text in [
             "",
