@@ -1291,7 +1291,7 @@ impl Launcher {
 
         if self.catalog.page == Page::Play {
             // Russian-first mobile launcher: nickname, clear Play action and
-            // live Название студии installation telemetry all fit on a landscape phone.
+            // live Бокси гейм студио installation telemetry all fit on a landscape phone.
             let panel_w = (w - 32.0).max(120.0).min(460.0);
             let panel_x = (w - panel_w) * 0.5;
             let field_y = ((h - 214.0) * 0.5 + 38.0)
@@ -1302,7 +1302,7 @@ impl Launcher {
                 24.0,
                 [panel_x, field_y - 46.0, panel_w, 28.0],
                 my3_text(),
-                "Horizon",
+                "Бокси",
             );
             ui.centered_fit(
                 Face::Regular,
@@ -1342,15 +1342,15 @@ impl Launcher {
             let (button_label, action, enabled) = if editing_name {
                 ("Сохранить ник", Action::FinishNameEdit, true)
             } else if installing {
-                ("Установка Название игры…", Action::Play, false)
+                ("Установка Бокси…", Action::Play, false)
             } else if busy {
-                ("Запуск Название игры…", Action::Play, false)
+                ("Запуск Бокси…", Action::Play, false)
             } else if self.catalog.config.name.trim().is_empty() {
                 ("Сначала введите ник", Action::Play, false)
             } else if installed {
                 ("Играть", Action::Play, true)
             } else {
-                ("Установить Название игры и играть", Action::Play, true)
+                ("Установить Бокси и играть", Action::Play, true)
             };
             let button_y = field_y + 74.0;
             button(
@@ -1369,8 +1369,8 @@ impl Launcher {
                 let progress = *self.install.lock().unwrap_or_else(|e| e.into_inner());
                 use horizon_client::official_install::InstallStage;
                 let (stage_text, stage_index) = match progress.stage {
-                    InstallStage::Metadata => ("Проверка версии и файлов Название игры", 0usize),
-                    InstallStage::Download => ("Загрузка файлов Название игры", 1),
+                    InstallStage::Metadata => ("Проверка версии и файлов Бокси", 0usize),
+                    InstallStage::Download => ("Загрузка файлов Бокси", 1),
                     InstallStage::Extract => ("Распаковка и проверка файлов", 2),
                     InstallStage::WorldData => ("Подготовка игровых данных", 3),
                     InstallStage::Controls => ("Установка сенсорного управления", 4),
@@ -1440,11 +1440,11 @@ impl Launcher {
                     )
                 } else {
                     match stage_index {
-                        0 => "Подключение к серверам Название студии…".to_owned(),
+                        0 => "Подключение к серверам Бокси гейм студио…".to_owned(),
                         2 => "Проверка и распаковка ресурсов…".to_owned(),
                         3 => "Инициализация игровых данных…".to_owned(),
                         4 => "Настройка сенсорного управления…".to_owned(),
-                        _ => "Подготовка Название игры…".to_owned(),
+                        _ => "Подготовка Бокси…".to_owned(),
                     }
                 };
                 ui.centered_fit(
@@ -1459,7 +1459,7 @@ impl Launcher {
                 let note = if !status.is_empty() {
                     status
                 } else if !installed {
-                    "Название игры будет загружен автоматически при первом нажатии."
+                    "Бокси будет загружен автоматически при первом нажатии."
                 } else {
                     "Этот ник будет использоваться при сетевом подключении."
                 };
@@ -1521,7 +1521,7 @@ impl Launcher {
         self.targets.push((eq_btn_rect, Action::OpenControlEditor));
 
         let brand_w = (eq_btn_rect[0] - 66.0).max(70.0);
-        ui.text(Face::SemiBold, 16.0, 54.0, 10.0, my3_text(), "Horizon");
+        ui.text(Face::SemiBold, 16.0, 54.0, 10.0, my3_text(), "Бокси");
         let version_line = format!("Android {}", crate::backend::VERSION);
         let fitted_version = ui.fit_text(Face::Regular, 11.0, &version_line, brand_w);
         ui.text(
@@ -1567,7 +1567,7 @@ impl Launcher {
         self.targets
             .push(([pill_x, pill_y, pill_w, pill_h], Action::Account));
 
-        // ---- Left Obsidian Название игры NavigationRail + Active Emerald Indicator ----
+        // ---- Left Obsidian Бокси NavigationRail + Active Emerald Indicator ----
         let sidebar_w = if w < 440.0 {
             112.0
         } else if w < 560.0 {
@@ -1693,7 +1693,7 @@ impl Launcher {
                 format!("Installing {}", self.catalog.downloading_title)
             };
             let sub_left = format!(
-                "Название игры 26.3 • {} • Profile {}",
+                "Бокси 26.3 • {} • Profile {}",
                 source_id.label(),
                 self.catalog.config.profile + 1
             );
@@ -1761,7 +1761,7 @@ impl Launcher {
                 let paused = self.install_paused.load(Ordering::Relaxed);
                 self.install_transfer.observe(done_mib, paused);
                 let sub_left = format!(
-                    "Название игры 26.3 • Profile {}",
+                    "Бокси 26.3 • Profile {}",
                     self.catalog.config.profile + 1
                 );
                 let sub_right = format!(
@@ -1830,7 +1830,7 @@ impl Launcher {
                 let bento_y = notice_y + notice_h + v_gap;
                 let bento_h = (total_avail_h - hero_h - notice_h - v_gap * 2.0).max(94.0);
 
-                // Mandatory Archive & Migration Notice: Horizon Android -> Diamond Launcher + Discord CTA
+                // Mandatory Archive & Migration Notice: Бокси -> Diamond Launcher + Discord CTA
                 ui.rounded(content_x, notice_y, content_w, notice_h, 8.0, mc_diamond_soft());
                 ui.stroke_rounded(content_x, notice_y, content_w, notice_h, 8.0, 2.0, mc_diamond_accent());
                 let (disc_r, text_w) = if narrow_play {
@@ -1866,7 +1866,7 @@ impl Launcher {
                     notice_y + 23.0,
                     text_w,
                     my3_text(),
-                    "Horizon Android will soon be archived and replaced by Diamond Launcher.",
+                    "Бокси will soon be archived and replaced by Diamond Launcher.",
                 );
                 ui.rounded(disc_r[0], disc_r[1], disc_r[2], disc_r[3], 6.0, my3_accent());
                 ui.stroke_rounded(
@@ -1887,7 +1887,7 @@ impl Launcher {
                 );
                 self.targets.push((disc_r, Action::Discord));
 
-                // 1. Obsidian Название игры Hero Banner Card with crisp 2px pixel frame & Split Button CTA
+                // 1. Obsidian Бокси Hero Banner Card with crisp 2px pixel frame & Split Button CTA
                 ui.m3_tonal_card(content_x, card_y, content_w, hero_h, 18.0, true);
                 ui.stroke_rounded(content_x, card_y, content_w, hero_h, 18.0, 2.0, my3_border());
                 ui.rounded(
@@ -1899,7 +1899,7 @@ impl Launcher {
                     my3_accent_soft(),
                 );
                 ui.icon(
-                    Icon::HorizonLogo,
+                    Icon::БоксиLogo,
                     content_x + 28.0,
                     card_y + 26.0,
                     22.0,
@@ -1954,11 +1954,11 @@ impl Launcher {
                     );
                 } else {
                     let play_label = if installed {
-                        "Play Название игры 26.3"
+                        "Play Бокси 26.3"
                     } else if self.error.is_some() {
                         "Retry installation"
                     } else {
-                        "Download Название игры 26.3"
+                        "Download Бокси 26.3"
                     };
                     let prof_label = format!("Profile {} v", self.catalog.config.profile + 1);
                     let (lead_r, trail_r) = ui.m3_split_button(
@@ -2004,7 +2004,7 @@ impl Launcher {
                     Face::Regular,
                     12.5,
                     &format!(
-                        "Название игры 26.3 • Profile {} • {}",
+                        "Бокси 26.3 • Profile {} • {}",
                         self.catalog.config.profile + 1,
                         self.catalog.config.renderer.label()
                     ),
@@ -2081,16 +2081,16 @@ impl Launcher {
                 ui.stroke_rounded(content_x, bento_y, left_w, bento_h, 10.0, 2.0, my3_border());
                 let ver_header = if let Some(ref info) = self.catalog.update_info {
                     format!(
-                        "CHANGELOG — MINECRAFT 26.3 • HORIZON ANDROID v{} (DOWNLOADED)",
+                        "CHANGELOG — MINECRAFT 26.3 • БОКСИ v{} (DOWNLOADED)",
                         info.version
                     )
                 } else if installed {
                     format!(
-                        "CHANGELOG — MINECRAFT 26.3 • HORIZON ANDROID v{} (DOWNLOADED)",
+                        "CHANGELOG — MINECRAFT 26.3 • БОКСИ v{} (DOWNLOADED)",
                         crate::updater::CURRENT_VERSION
                     )
                 } else {
-                    "RELEASE HIGHLIGHTS — MINECRAFT 26.3 • HORIZON ANDROID".to_owned()
+                    "RELEASE HIGHLIGHTS — MINECRAFT 26.3 • БОКСИ".to_owned()
                 };
                 let fit_vh = ui.fit_text(Face::SemiBold, 10.8, &ver_header, left_w - 28.0);
                 ui.text(
@@ -2122,13 +2122,13 @@ impl Launcher {
                     vec![
                         "• Uncapped Max FPS (260 FPS) with Vulkan non-blocking swapchain & 120Hz+ display".into(),
                         "• Native horizon-port-pack compiler (.jar -> .hmod) & Modrinth auto-port".into(),
-                        "• Crisp Название игры pixel typography, obsidian & emerald UI & GoyControl snap-grid".into(),
+                        "• Crisp Бокси pixel typography, obsidian & emerald UI & GoyControl snap-grid".into(),
                     ]
                 } else {
                     vec![
-                        "• Downloads official Название игры 26.3 assets directly from Название студии with 6-step verification".into(),
+                        "• Downloads official Бокси 26.3 assets directly from Бокси гейм студио with 6-step verification".into(),
                         "• Hardware Vulkan GPU batching, Vulkan compatibility & experimental OpenGL ES rendering".into(),
-                        "• Full MCPE & GoyControl touch studio with file manager import/export & Название компании sign-in".into(),
+                        "• Full MCPE & GoyControl touch studio with file manager import/export & Бокси гейм студио sign-in".into(),
                     ]
                 };
                 let max_lines = ((bento_h - 64.0) / 18.0).floor().clamp(1.0, 3.0) as usize;
@@ -2174,14 +2174,14 @@ impl Launcher {
                     let rt_hdr = ui.fit_text(
                         Face::SemiBold,
                         12.5,
-                        "Horizon Mod Engine",
+                        "Бокси Mod Engine",
                         right_w - 54.0,
                     );
                     ui.text(Face::SemiBold, 12.5, rx + 48.0, bento_y + 10.0, my3_text(), &rt_hdr);
                     let rt_sub = ui.fit_text(
                         Face::Regular,
                         10.5,
-                        "Official Horizon Mods • In-Process Engine",
+                        "Official Бокси Mods • In-Process Engine",
                         right_w - 54.0,
                     );
                     ui.text(Face::Regular, 10.5, rx + 48.0, bento_y + 25.0, my3_accent(), &rt_sub);
@@ -2281,7 +2281,7 @@ impl Launcher {
                 use crate::shader_catalog::Origin;
                 let seg_w = 104.0;
                 let group_x = content_x + content_w - seg_w * 2.0 - 3.0;
-                for (i, origin) in [Origin::Horizon, Origin::Modrinth].into_iter().enumerate() {
+                for (i, origin) in [Origin::Бокси, Origin::Modrinth].into_iter().enumerate() {
                     let rx = group_x + i as f32 * (seg_w + 3.0);
                     let rect = [rx, header_y - 2.0, seg_w, 30.0];
                     let active = self.catalog.config.shader_source == origin;
@@ -2391,7 +2391,7 @@ impl Launcher {
                 .enumerate()
                 .filter(|(_, p)| {
                     !(page == Page::Mods
-                        && p.source == crate::browser::SourceId::Horizon
+                        && p.source == crate::browser::SourceId::Бокси
                         && horizon_client::mod_list::ANDROID_BUNDLED
                             .iter()
                             .any(|(id, _, _)| *id == p.id))
@@ -2399,7 +2399,7 @@ impl Launcher {
                 .collect();
             let is_horizon_paged = page == Page::Mods
                 || (page == Page::Shaders
-                    && self.catalog.config.shader_source == crate::shader_catalog::Origin::Horizon);
+                    && self.catalog.config.shader_source == crate::shader_catalog::Origin::Бокси);
             let total_horizon_items = bundled.len() + catalog_rows.len();
             let total_pages = if is_horizon_paged {
                 total_horizon_items
@@ -2531,7 +2531,7 @@ impl Launcher {
                     content_x + 64.0,
                     y + 50.0,
                     my3_accent(),
-                    "Horizon Built-in • Tap for details & versions",
+                    "Бокси Built-in • Tap for details & versions",
                 );
                 if let Some(c) = ui.clip_rect(card_rect) {
                     self.targets.push((c, Action::OpenBundledProject(id)));
@@ -2921,7 +2921,7 @@ impl Launcher {
                 x + 22.0,
                 y + 24.0,
                 my3_text(),
-                "Exit Horizon Android?",
+                "Exit Бокси?",
             );
             let bw = (width - 52.0) * 0.5;
             button(
@@ -4526,7 +4526,7 @@ impl Launcher {
             my3_accent(),
         );
         ui.icon(
-            Icon::HorizonLogo,
+            Icon::БоксиLogo,
             mx + 32.0,
             head_y + 12.0,
             22.0,
@@ -4540,7 +4540,7 @@ impl Launcher {
             title_x,
             head_y + 1.0,
             my3_text(),
-            "Horizon Android Update",
+            "Бокси Update",
         );
         let badge_text = format!("v{}  →  v{}", crate::updater::CURRENT_VERSION, info.version);
         let badge_w = ui.measure(Face::SemiBold, 11.8, &badge_text) + 18.0;
@@ -5304,7 +5304,7 @@ impl Launcher {
                 (
                     Icon::MicrosoftGrid,
                     "Accounts & Ely.by",
-                    "Название компании, Ely.by & offline player profiles",
+                    "Бокси гейм студио, Ely.by & offline player profiles",
                     Action::SettingsCat(SettingsCategory::Account),
                 ),
             ];
@@ -5511,7 +5511,7 @@ impl Launcher {
                     ),
                     (
                         "Rendering backend (Vulkan / GLES)",
-                        "Hardware GPU driver pipeline used when launching Название игры",
+                        "Hardware GPU driver pipeline used when launching Бокси",
                         SettingControl::Button(&renderer_str, Action::Renderer, true),
                     ),
                     (
@@ -5562,7 +5562,7 @@ impl Launcher {
                     (
                         "IN-GAME GRAPHICS, DISTANCES & MOTION",
                         "Chunk visibility, simulation radius, FOV, framerate & animation controls",
-                        SettingControl::SectionHeader("Название игры Video", Icon::Shaders),
+                        SettingControl::SectionHeader("Бокси Video", Icon::Shaders),
                     ),
                     (
                         "Render Distance",
@@ -5586,7 +5586,7 @@ impl Launcher {
                     ),
                     (
                         "Field of View (FOV)",
-                        "Horizontal camera view angle in degrees",
+                        "Боксиtal camera view angle in degrees",
                         SettingControl::Slider {
                             value_label: &fov_str,
                             fraction: fov_frac,
@@ -5926,7 +5926,7 @@ impl Launcher {
                 }
                 cy += prev_h + 14.0;
 
-                // 2. Appearance Mode (Dark vs Light) & Background Mode (Solid, Gradient, Horizon, Nightly, Custom GIF)
+                // 2. Appearance Mode (Dark vs Light) & Background Mode (Solid, Gradient, Бокси, Nightly, Custom GIF)
                 if cy + 44.0 >= list_top && cy <= list_bottom {
                     let half = (content_w - 10.0) * 0.5;
                     let quarter = (half - 6.0) * 0.5;
@@ -5965,9 +5965,9 @@ impl Launcher {
                             theme_cfg.background_mode == BackgroundMode::Gradient,
                         ),
                         (
-                            "Horizon BG",
-                            BackgroundMode::Horizon,
-                            theme_cfg.background_mode == BackgroundMode::Horizon,
+                            "Бокси BG",
+                            BackgroundMode::Бокси,
+                            theme_cfg.background_mode == BackgroundMode::Бокси,
                         ),
                         (
                             "Nightly BG",
@@ -6370,7 +6370,7 @@ impl Launcher {
                 let editor_title = format!("{} Control Editor", sys_name);
                 let editor_sub = match style {
                     horizon_client::touch::ControlStyle::Mcpe => {
-                        "Customize MCPE controls with exact Название игры sprites, size, opacity & alignment"
+                        "Customize MCPE controls with exact Бокси sprites, size, opacity & alignment"
                     }
                     horizon_client::touch::ControlStyle::GoyControl => {
                         "Customize GoyControl buttons, custom keys, toggle, swipe & pass-through"
@@ -7123,12 +7123,12 @@ impl Launcher {
                     cur_y += err_h + 10.0;
                 }
 
-                // 3. Provider Cards: Название компании / Ely.by / Offline (2px obsidian frames, >=44dp buttons)
+                // 3. Provider Cards: Бокси гейм студио / Ely.by / Offline (2px obsidian frames, >=44dp buttons)
                 let providers: [(&str, &str, &str, Action, bool); 3] = [
                     (
-                        "Название компании / Xbox Live",
-                        "Sign in with your official Название студии & Xbox Live account for online servers",
-                        "Название компании Sign-In",
+                        "Бокси гейм студио / Xbox Live",
+                        "Sign in with your official Бокси гейм студио & Xbox Live account for online servers",
+                        "Бокси гейм студио Sign-In",
                         Action::MicrosoftAccount,
                         true,
                     ),
@@ -7287,12 +7287,12 @@ impl Launcher {
                     .find(|(bid, _, _)| *bid == id)
                 {
                     let project = crate::browser::Project {
-                        source: crate::browser::SourceId::Horizon,
+                        source: crate::browser::SourceId::Бокси,
                         id: (*id).to_owned(),
                         slug: (*id).to_owned(),
                         title: (*title).to_owned(),
                         summary: (*desc).to_owned(),
-                        author: "Horizon Built-in".into(),
+                        author: "Бокси Built-in".into(),
                         downloads: 0,
                         icon: None,
                         page: String::new(),
@@ -7707,7 +7707,7 @@ impl Launcher {
                 match crate::documents::begin_control_import(game_home) {
                     Ok(()) => {
                         self.catalog.status =
-                            "Pick a control .json file — Horizon will auto-detect MCPE or GoyControl and save it in the right folder."
+                            "Pick a control .json file — Бокси will auto-detect MCPE or GoyControl and save it in the right folder."
                                 .into();
                     }
                     Err(err) => {
@@ -7825,13 +7825,13 @@ impl Launcher {
             Some(Action::GameFiles) => {
                 self.catalog.status = if crate::platform::open_documents(crate::document_store::ROOT) {
                     "Game files opened. Worlds, mods, packs, shaders and reports are available here."
-                } else { "Open system Files > Horizon Android." }.into();
+                } else { "Open system Files > Бокси." }.into();
             }
             Some(Action::WorldFiles) => {
                 let id = crate::document_store::folder_id(self.catalog.config.profile, "worlds");
                 self.catalog.status = if crate::platform::open_documents(&id) {
                     "Copy a complete world folder to back up or import. Finish copying before Play; never replace an existing world silently."
-                } else { "Open system Files > Horizon Android > Worlds. Copy complete world folders while the game is closed." }.into();
+                } else { "Open system Files > Бокси > Worlds. Copy complete world folders while the game is closed." }.into();
             }
             Some(Action::WorkerLimit) => self.open_chooser(chooser::Kind::WorkerLimit),
             Some(Action::ChooseWorkerLimit(limit)) => {
@@ -7947,7 +7947,7 @@ impl Launcher {
                 self.login.ely = false;
                 if self.login.signed_in {
                     // Already signed in: open the selector, with the current
-                    // Название компании/Ely.by account called out, instead of asking
+                    // Бокси гейм студио/Ely.by account called out, instead of asking
                     // the player to choose a provider again.
                     self.login.providers = false;
                     self.login.choosing = true;
@@ -8171,7 +8171,7 @@ impl Launcher {
                 let is_horizon_paged = self.catalog.page == Page::Mods
                     || (self.catalog.page == Page::Shaders
                         && self.catalog.config.shader_source
-                            == crate::shader_catalog::Origin::Horizon);
+                            == crate::shader_catalog::Origin::Бокси);
                 if is_horizon_paged {
                     let bundled_count = if self.catalog.page == Page::Mods {
                         let query = self.catalog.query.trim().to_lowercase();
@@ -8192,7 +8192,7 @@ impl Launcher {
                         .iter()
                         .filter(|p| {
                             !(self.catalog.page == Page::Mods
-                                && p.source == crate::browser::SourceId::Horizon
+                                && p.source == crate::browser::SourceId::Бокси
                                 && horizon_client::mod_list::ANDROID_BUNDLED
                                     .iter()
                                     .any(|(id, _, _)| *id == p.id))
@@ -8216,7 +8216,7 @@ impl Launcher {
                     let is_horizon_paged = self.catalog.page == Page::Mods
                         || (self.catalog.page == Page::Shaders
                             && self.catalog.config.shader_source
-                                == crate::shader_catalog::Origin::Horizon);
+                                == crate::shader_catalog::Origin::Бокси);
                     if !is_horizon_paged {
                         self.catalog.search(&self.home);
                     }
@@ -8290,7 +8290,7 @@ impl Launcher {
                 self.catalog.status = if crate::platform::open_documents("reports") {
                     "Opened Reports folder in system Files.".into()
                 } else {
-                    "Reports are saved under Horizon Android > Reports.".into()
+                    "Reports are saved under Бокси > Reports.".into()
                 };
             }
             Some(Action::ToggleLauncherAnimations) => {
@@ -8483,7 +8483,7 @@ impl Launcher {
                 horizon_client::ui_theme::set_active_theme(self.catalog.config.theme.resolve());
                 self.anim.trigger_theme_pulse();
                 self.catalog.config.save(&self.home)?;
-                self.catalog.status = "Theme reset to Horizon default (Obsidian Violet).".into();
+                self.catalog.status = "Theme reset to Бокси default (Obsidian Violet).".into();
             }
             Some(Action::SkipIntro) => {
                 self.anim.intro_done = true;
