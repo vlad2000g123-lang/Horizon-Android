@@ -8517,7 +8517,7 @@ impl Game<'_> {
     /// viewport; rendering, hit testing and gamepad focus share the same pivot.
     fn touch_inventory_scale(&self) -> f32 {
         if self.screen == Screen::Inventory && crate::touch_visible() {
-            1.25
+            1.20
         } else {
             1.0
         }
