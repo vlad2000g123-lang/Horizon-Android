@@ -8512,11 +8512,24 @@ impl Game<'_> {
     fn creative_tab_open(&self) -> bool {
         self.screen == Screen::Creative && !self.creative_screen.tab().inventory
     }
-    /// Enlarge the Java container into a touch-friendly mobile surface.
-    /// Keep its top edge anchored so the player preview never slides above the
-    /// viewport; rendering, hit testing and gamepad focus share the same pivot.
+    /// A Bedrock-inspired, landscape inventory for the Android touch UI.
+    /// Keep this narrowly scoped to the player's ordinary 2x2 inventory:
+    /// block containers and station screens retain their vanilla geometry.
+    fn mobile_touch_inventory(&self) -> bool {
+        cfg!(target_os = "android")
+            && crate::touch_visible()
+            && self.screen == Screen::Inventory
+            && self.container.is_none()
+            && self.craft_size == 2
+            && !self.mount_active()
+    }
+    /// The mobile layout is designed at its natural height; only older
+    /// container screens retain the legacy scale-up transform.
     fn touch_inventory_scale(&self, batch: &HudBatch) -> f32 {
-        if self.screen != Screen::Inventory || !crate::touch_visible() {
+        if self.mobile_touch_inventory()
+            || self.screen != Screen::Inventory
+            || !crate::touch_visible()
+        {
             return 1.0;
         }
         // Keep the entire enlarged panel inside the viewport. On short
@@ -8557,9 +8570,18 @@ impl Game<'_> {
         if self.screen == Screen::Creative {
             return Self::creative_origin(batch);
         }
-        let width = self.native_screen_width().unwrap_or(176.0);
+        let width = if self.mobile_touch_inventory() {
+            288.0
+        } else {
+            self.native_screen_width().unwrap_or(176.0)
+        };
+        let recipe_shift = if self.mobile_touch_inventory() {
+            0.0
+        } else {
+            self.recipe_book_shift(batch.width)
+        };
         let (x, y) = batch.centered_origin(width, self.screen_height());
-        (x + self.recipe_book_shift(batch.width), y)
+        (x + recipe_shift, y)
     }
     /// Slot ids: 0..36 player inventory, 100..109 crafting grid, 200 result.
     fn container_kind(&self) -> Option<&BlockEntity> {
@@ -8684,6 +8706,25 @@ impl Game<'_> {
     }
     /// InventoryMenu / CraftingMenu slot layouts.
     fn slot_position(&self, i: usize) -> (f32, f32) {
+        if self.mobile_touch_inventory() {
+            // Left column: armor and offhand around the full player preview.
+            // Lower-left: 2x2 crafting. Right: 3x9 inventory and hotbar.
+            return match i {
+                0..9 => (116.0 + i as f32 * 18.0, 95.0),
+                9..36 => (
+                    116.0 + ((i - 9) % 9) as f32 * 18.0,
+                    24.0 + ((i - 9) / 9) as f32 * 18.0,
+                ),
+                500..504 => (8.0, 24.0 + (i - 500) as f32 * 18.0),
+                504 => (8.0, 96.0),
+                200 => (88.0, 127.0),
+                100..104 => {
+                    let g = i - 100;
+                    (28.0 + (g % 2) as f32 * 18.0, 118.0 + (g / 2) as f32 * 18.0)
+                }
+                _ => (0.0, 0.0),
+            };
+        }
         if self.creative_inventory_open()
             && let Some(position) = Creative::inventory_slot_position(i)
         {
@@ -8893,6 +8934,17 @@ impl Game<'_> {
             self.draw_slot_item(batch, drag.as_ref(), i, &stack, ox + sx, oy + sy);
         }
     }
+    fn draw_mobile_inventory_slot_backgrounds(&self, batch: &mut HudBatch, ox: f32, oy: f32) {
+        let atlas = &self.gui.atlas;
+        for slot in self.slots() {
+            let (sx, sy) = self.slot_position(slot);
+            let x = ox + sx - 1.0;
+            let y = oy + sy - 1.0;
+            batch.fill(atlas, x, y, 18.0, 18.0, rgba(7, 8, 10, 245));
+            batch.fill(atlas, x + 1.0, y + 1.0, 16.0, 16.0, rgba(62, 65, 70, 235));
+        }
+    }
+
     fn draw_inventory(&mut self, batch: &mut HudBatch) {
         screen_info::begin_container("container");
         if self.draw_station(batch) {
@@ -9030,6 +9082,22 @@ impl Game<'_> {
                     | BlockEntity::TestInstanceBlock(_),
                 ) => {}
                 None if self.mount_active() => self.draw_mount_background(batch, ox, oy),
+                None if self.mobile_touch_inventory() => {
+                    // A wide, independent mobile panel. The player preview stays
+                    // at natural scale while the inventory receives a full 9x3 grid.
+                    batch.fill(atlas, ox, oy, 288.0, 166.0, rgba(22, 24, 28, 242));
+                    batch.fill(atlas, ox, oy, 288.0, 1.0, rgba(116, 121, 130, 230));
+                    batch.fill(atlas, ox, oy + 165.0, 288.0, 1.0, rgba(8, 9, 11, 255));
+                    batch.fill(atlas, ox, oy, 1.0, 166.0, rgba(116, 121, 130, 230));
+                    batch.fill(atlas, ox + 287.0, oy, 1.0, 166.0, rgba(8, 9, 11, 255));
+                    let equipment = self.translate("container.equipment", "Equipment");
+                    batch.text(atlas, &equipment, ox + 8.0, oy + 8.0, grey, false);
+                    let inventory = self.translate("container.inventory", "Inventory");
+                    batch.text(atlas, &inventory, ox + 116.0, oy + 8.0, grey, false);
+                    let crafting = self.translate("container.crafting", "Crafting");
+                    batch.text(atlas, &crafting, ox + 28.0, oy + 105.0, grey, false);
+                    screen_info::name_container(|| inventory.clone());
+                }
                 None => {
                     let texture = if self.craft_size == 3 {
                         "gui/container/crafting_table"
@@ -9050,6 +9118,9 @@ impl Game<'_> {
         }
         if self.container.is_none() && self.craft_size != 3 && !self.mount_active() {
             self.draw_inventory_player(batch, ox, oy);
+        }
+        if self.mobile_touch_inventory() {
+            self.draw_mobile_inventory_slot_backgrounds(batch, ox, oy);
         }
         self.draw_hovered_slot_highlight(batch, false, ox, oy);
         self.draw_inventory_slots(batch, ox, oy);
