@@ -126,7 +126,7 @@ impl Launcher {
             if let Err(error) =
                 horizon_client::official_install::cleanup_completed_downloads(&cleanup_home)
             {
-                log::warn!("Could not clean completed Название игры downloads: {error}");
+                log::warn!("Could not clean completed Бокси downloads: {error}");
             }
             if horizon_client::official_install::ready(&cleanup_home) {
                 let _ = horizon_client::android_resources::repair_structure_transforms(
@@ -218,7 +218,7 @@ impl Launcher {
                 log::warn!("Cannot write the factory touch layout: {error}");
             }
         }
-        // Pre-warm Название компании session in background at startup so pressing Play doesn't stall.
+        // Pre-warm Бокси гейм студио session in background at startup so pressing Play doesn't stall.
         let prewarm_session_worker = if !ANDROID_OFFLINE_LAUNCH && crate::account::Accounts::load().selected().is_some() {
             let id = catalog.config.microsoft_client_id.clone();
             let game_home = catalog.config.game_home(&home);
@@ -411,7 +411,7 @@ impl Launcher {
             return Ok(());
         }
         let window = Arc::new(
-            events.create_window(Window::default_attributes().with_title("Horizon Android"))?,
+            events.create_window(Window::default_attributes().with_title("Бокси"))?,
         );
         crate::display::prepare(&window)?;
         let vanilla_dir = self
@@ -554,7 +554,7 @@ impl Launcher {
             if !self.launching {
                 self.launching = true;
                 self.error = None;
-                self.catalog.status = "Launching Название игры 26.3...".into();
+                self.catalog.status = "Launching Бокси 26.3...".into();
                 let game_home = self.catalog.config.game_home(&self.home);
                 if !ANDROID_OFFLINE_LAUNCH && !self.session_ready && crate::account::Accounts::load().selected().is_some() {
                     let id = self.catalog.config.microsoft_client_id.clone();
@@ -682,8 +682,8 @@ impl Launcher {
                     serde_json::json!({
                         "renderer": self.catalog.config.renderer.label(),
                         "resolution_percent": self.catalog.config.render_scale.percent(),
-                        "source_commit": option_env!("HORIZON_ANDROID_BUILD_COMMIT"),
-                        "source_dirty": option_env!("HORIZON_ANDROID_BUILD_DIRTY"),
+                        "source_commit": option_env!("БОКСИ_ANDROID_BUILD_COMMIT"),
+                        "source_dirty": option_env!("БОКСИ_ANDROID_BUILD_DIRTY"),
                         "performance_recording": self.catalog.config.record_performance,
                         "gpu_profiling": self.catalog.config.device.gpu_profile,
                     }),
@@ -958,7 +958,7 @@ impl ApplicationHandler for Launcher {
             if let Err(error) = result {
                 let message = error.to_string();
                 if message.contains("Dns Failed") || message.contains("lookup address") {
-                    self.fail("Название игры download interrupted: DNS could not resolve the download host. Check your connection, VPN or Private DNS, then retry Download. Completed files are kept.");
+                    self.fail("Бокси download interrupted: DNS could not resolve the download host. Check your connection, VPN or Private DNS, then retry Download. Completed files are kept.");
                 } else {
                     self.fail(error);
                 }
