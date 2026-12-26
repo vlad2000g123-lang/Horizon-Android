@@ -618,16 +618,23 @@ impl Screen {
         Self::list_with_name(saves, &player_name)
     }
     pub fn list_with_name(saves: &Path, player_name: &str) -> Self {
-        let servers = servers::load(&servers_file(saves));
+        // The Android build exposes one fixed destination and no user-managed
+        // or LAN-discovered alternatives.
+        let android = cfg!(target_os = "android");
+        let servers = if android {
+            vec![ServerEntry::new("HellMind", "hellmind.net")]
+        } else {
+            servers::load(&servers_file(saves))
+        };
         let pings: Pings = Arc::default();
         let icons: Icons = Arc::default();
         ping_all(&servers, &pings, &icons, &servers_file(saves));
         Self::List {
             servers,
-            selected: None,
+            selected: if android { Some(0) } else { None },
             pings,
             icons,
-            lan: Scanner::start(),
+            lan: if android { Scanner::empty() } else { Scanner::start() },
             scroll: crate::ui::Scroll::default(),
             player_name: player_name.to_owned(),
             name_focused: false,
@@ -670,6 +677,16 @@ impl Screen {
                 let x = ((w - 308.0) / 2.0).floor();
                 let saved = selected.is_some_and(|i| i < servers.len());
                 let label = |key: &str, fallback: &str| crate::lang::get_or(key, fallback);
+                if cfg!(target_os = "android") {
+                    return vec![b(
+                        half(w) - 110.0,
+                        h - 28.0,
+                        220.0,
+                        &label("selectServer.select", "Подключиться"),
+                        saved && crate::offline_name::is_valid(player_name),
+                        40,
+                    )];
+                }
                 vec![
                     b(
                         x,
