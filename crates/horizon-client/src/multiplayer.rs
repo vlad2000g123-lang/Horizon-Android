@@ -641,6 +641,16 @@ impl Screen {
             *name_focused = false;
         }
     }
+    pub fn set_profile_name(&mut self, name: &str) {
+        match self {
+            Self::List { player_name, .. } => {
+                player_name.clear();
+                player_name.push_str(name);
+            }
+            Self::ConfirmDelete { list, .. } => list.set_profile_name(name),
+            _ => {}
+        }
+    }
     pub fn buttons(&self, w: f32, h: f32) -> Vec<ButtonSpec> {
         let b = |x: f32, y: f32, bw: f32, label: &str, enabled: bool, id: u8| {
             (x, y, bw, label.to_owned(), enabled, id)

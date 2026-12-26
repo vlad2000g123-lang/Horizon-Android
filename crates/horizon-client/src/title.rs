@@ -3993,6 +3993,9 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
         if let Some(profile_name) = profile_name {
             self.player_name = profile_name;
         }
+        if let Mode::Multiplayer(screen) = &mut self.mode {
+            screen.set_profile_name(&self.player_name);
+        }
         if hit == Some(41)
             && let Mode::Multiplayer(crate::multiplayer::Screen::Direct { address }) = &mut self.mode
         {
@@ -4198,9 +4201,14 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             return;
         }
         self.remember_direct_address();
-        if let Mode::Multiplayer(screen) = &mut self.mode
-            && !screen.escape(&self.saves)
-        {
+        let escaped_multiplayer = if let Mode::Multiplayer(screen) = &mut self.mode {
+            let escaped = screen.escape(&self.saves);
+            screen.set_profile_name(&self.player_name);
+            Some(escaped)
+        } else {
+            None
+        };
+        if escaped_multiplayer == Some(false) {
             return;
         }
         match &self.mode {
