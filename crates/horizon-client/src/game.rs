@@ -8561,15 +8561,18 @@ impl Game<'_> {
             .as_ref()
             .is_some_and(|s| s.kind == stations::Kind::Merchant)
         {
-            // Merchant offers occupy the lower left; only mask its inventory grid.
-            return (106.0, 83.0, 166.0);
+            // Align the touch panel with the merchant inventory's first slot
+            // (58 px relative to the shifted origin) and cover all nine columns.
+            return (56.0, 83.0, 166.0);
         }
         if self
             .station
             .as_ref()
             .is_some_and(|s| s.kind == stations::Kind::Beacon)
         {
-            return (0.0, 136.0, left_width);
+            // Beacon player slots begin at x=9 relative to the shifted
+            // origin; frame two pixels outside the full nine-column grid.
+            return (7.0, 136.0, 166.0);
         }
         if let Some(y) = self.native_screen_inventory_y() {
             return (0.0, (y - 1.0).max(0.0), left_width);
