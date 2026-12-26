@@ -8578,7 +8578,7 @@ impl Game<'_> {
         let recipe_shift = if self.mobile_touch_inventory() {
             // Reserve a strip for the recipe book without pushing the wide
             // panel off a small landscape display.
-            self.recipe_book_shift(batch.width).min(24.0)
+            self.recipe_book_shift(batch.width).min(36.0)
         } else {
             self.recipe_book_shift(batch.width)
         };
