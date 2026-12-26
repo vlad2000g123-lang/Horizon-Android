@@ -410,7 +410,7 @@ fn pack_setting_label(packs: Option<bool>) -> String {
         .replacen("%s", &crate::lang::get_or(key, fallback), 1)
 }
 
-/// JoinMultiplayerScreen's `HeaderAndFooterLayout(33, 60)`.
+/// A two-row mobile header with an editable multiplayer profile name.
 const HEADER: f32 = 60.0;
 const FOOTER: f32 = 60.0;
 /// ServerSelectionList: rows 305 wide and 36 high.
@@ -1893,6 +1893,33 @@ mod tests {
     use super::*;
 
     #[test]
+    fn multiplayer_profile_name_is_editable_validated_and_preserved() {
+        let dir = std::env::temp_dir().join(format!("horizon-mp-profile-{}", std::process::id()));
+        let saves = dir.join("saves");
+        std::fs::create_dir_all(&saves).unwrap();
+        let size = (427.0, 240.0);
+        let mut screen = Screen::list_with_name(&saves, "Alex_2");
+        assert_eq!(screen.profile_name(), Some("Alex_2"));
+        let x = 427.0 / 2.0;
+        screen.click(None, x, 34.0, size, &saves);
+        assert_eq!(screen.focused_box(size), Some([113.0, 29.0, 200.0, 20.0]));
+        let (id, field, max) = screen.focused_text().expect("profile input is focused");
+        assert_eq!(id, PLAYER_NAME);
+        assert_eq!(max, 16);
+        field.clear();
+        field.push_str("New_Player");
+        assert_eq!(screen.profile_name(), Some("New_Player"));
+        assert!(crate::offline_name::is_valid(screen.profile_name().unwrap()));
+        screen.blur_field();
+        assert_eq!(screen.focused_text().map(|(id, _, _)| id), None);
+        let mut returned = Screen::list(&saves);
+        returned.set_profile_name(screen.profile_name().unwrap());
+        assert_eq!(returned.profile_name(), Some("New_Player"));
+        assert!(!crate::offline_name::is_valid("not valid name"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn only_discovered_entries_get_lan_authentication() {
         let address = "127.0.0.1:25565";
         let mut screen = Screen::List {
@@ -1959,9 +1986,9 @@ mod tests {
         let hover = |pings: &HashMap<String, Ping>, scroll, cursor| {
             ping_tooltip(&servers, pings, size, scroll, cursor).map(|t| t.plain())
         };
-        // The first bar is at (349, 37), with a 10 by 8 hit area.
+        // The first bar is at (349, 64), with a 10 by 8 hit area.
         assert_eq!(
-            hover(&pings, 0.0, (349.0, 37.0)).as_deref(),
+            hover(&pings, 0.0, (349.0, 64.0)).as_deref(),
             Some("Pinging...")
         );
         pings.insert(
@@ -1974,34 +2001,34 @@ mod tests {
                 version: String::new(),
             },
         );
-        assert_eq!(hover(&pings, 0.0, (358.9, 44.9)).as_deref(), Some("42 ms"));
+        assert_eq!(hover(&pings, 0.0, (358.9, 71.9)).as_deref(), Some("42 ms"));
         pings.insert("server1".into(), Ping::Pinging);
         for cursor in [
-            (348.9, 37.0),
-            (359.0, 37.0),
-            (349.0, 36.9),
-            (349.0, 45.0),
-            (100.0, 40.0),
-            (349.0, 32.0),
+            (348.9, 64.0),
+            (359.0, 64.0),
+            (349.0, 63.9),
+            (349.0, 72.0),
+            (100.0, 67.0),
+            (349.0, 59.0),
             (349.0, 181.0),
         ] {
             assert!(hover(&pings, 0.0, cursor).is_none(), "{cursor:?}");
         }
         // Scrolling moves the next row's bars into the same location.
         assert_eq!(
-            hover(&pings, 36.0, (349.0, 37.0)).as_deref(),
+            hover(&pings, 36.0, (349.0, 64.0)).as_deref(),
             Some("Pinging...")
         );
-        assert_eq!(hover(&pings, 5.0, (349.0, 34.0)).as_deref(), Some("42 ms"));
-        assert!(hover(&pings, 36.0, (349.0, 33.0)).is_none());
+        assert_eq!(hover(&pings, 5.0, (349.0, 61.0)).as_deref(), Some("42 ms"));
+        assert!(hover(&pings, 36.0, (349.0, 60.0)).is_none());
         assert!(hover(&pings, 0.0, (349.0, 179.0)).is_none());
-        assert!(hover(&pings, 216.0, (349.0, 37.0)).is_none()); // LAN header
+        assert!(hover(&pings, 216.0, (349.0, 64.0)).is_none()); // LAN header
         pings.insert(
             "server0".into(),
             Ping::Failed("private connection error".into()),
         );
         assert_eq!(
-            hover(&pings, 0.0, (349.0, 37.0)).as_deref(),
+            hover(&pings, 0.0, (349.0, 64.0)).as_deref(),
             Some("(no connection)")
         );
     }
@@ -2063,7 +2090,7 @@ mod tests {
             player_list_tooltip(&servers, pings, size, 0.0, cursor, |_| 20.0)
                 .map(|l| l.iter().map(Text::plain).collect::<Vec<_>>())
         };
-        assert!(hover(&pings, (324.0, 37.0)).is_none());
+        assert!(hover(&pings, (324.0, 64.0)).is_none());
         let ok = |player_list| Ping::Ok {
             motd: Text::empty(),
             players: Some((0, 500)),
@@ -2072,21 +2099,21 @@ mod tests {
             version: String::new(),
         };
         pings.insert("server0".into(), ok(vec![Text::literal("Lobby")]));
-        // The 20-wide count ends 5 pixels left of the bars at (349, 37).
-        for cursor in [(324.0, 37.0), (343.9, 44.9)] {
+        // The 20-wide count ends 5 pixels left of the bars at (349, 64).
+        for cursor in [(324.0, 64.0), (343.9, 71.9)] {
             assert_eq!(hover(&pings, cursor), Some(vec!["Lobby".to_owned()]));
         }
         for cursor in [
-            (323.9, 37.0),
-            (344.0, 37.0),
-            (324.0, 36.9),
-            (324.0, 45.0),
-            (349.0, 37.0),
+            (323.9, 64.0),
+            (344.0, 64.0),
+            (324.0, 63.9),
+            (324.0, 72.0),
+            (349.0, 64.0),
         ] {
             assert!(hover(&pings, cursor).is_none(), "{cursor:?}");
         }
         pings.insert("server0".into(), ok(Vec::new()));
-        assert!(hover(&pings, (324.0, 37.0)).is_none());
+        assert!(hover(&pings, (324.0, 64.0)).is_none());
     }
 
     #[test]
@@ -2103,18 +2130,18 @@ mod tests {
 
     #[test]
     fn rows_sit_two_pixels_under_the_header_and_scroll_with_the_list() {
-        // 427x240 GUI: the list spans 33..180, rows 305 wide from x 61.
+        // 427x240 GUI: the mobile header ends at 60, rows 305 wide from x 61.
         let size = (427.0, 240.0);
-        assert_eq!(list_area(size.0, size.1), (33.0, 180.0, 61.0));
-        assert_eq!(row_at(3, 0, (100.0, 35.0), size, 0.0), Some(Row::Server(0)));
-        assert_eq!(row_at(3, 0, (100.0, 70.9), size, 0.0), Some(Row::Server(0)));
-        assert_eq!(row_at(3, 0, (100.0, 71.0), size, 0.0), Some(Row::Server(1)));
+        assert_eq!(list_area(size.0, size.1), (60.0, 180.0, 61.0));
+        assert_eq!(row_at(3, 0, (100.0, 62.0), size, 0.0), Some(Row::Server(0)));
+        assert_eq!(row_at(3, 0, (100.0, 97.9), size, 0.0), Some(Row::Server(0)));
+        assert_eq!(row_at(3, 0, (100.0, 98.0), size, 0.0), Some(Row::Server(1)));
         assert_eq!(
-            row_at(3, 0, (100.0, 35.0), size, 36.0),
+            row_at(3, 0, (100.0, 62.0), size, 36.0),
             Some(Row::Server(1))
         );
         assert_eq!(
-            row_at(3, 0, (100.0, 143.0), size, 0.0),
+            row_at(3, 0, (100.0, 170.0), size, 0.0),
             Some(Row::LanHeader)
         );
         assert_eq!(row_at(3, 0, (60.0, 40.0), size, 0.0), None);
@@ -2286,7 +2313,7 @@ mod tests {
             _ => unreachable!(),
         };
         // 427x240: rows start at x 61, the first icon at (63, 37).
-        let (ix, iy) = (63.0, 37.0);
+        let (ix, iy) = (63.0, 64.0);
         // The first server has no up arrow: its top-left quarter selects it.
         assert!(matches!(
             screen.click(None, ix + 4.0, iy + 4.0, size, &saves),
