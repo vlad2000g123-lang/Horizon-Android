@@ -8515,12 +8515,17 @@ impl Game<'_> {
     /// Enlarge the Java container into a touch-friendly mobile surface.
     /// Keep its top edge anchored so the player preview never slides above the
     /// viewport; rendering, hit testing and gamepad focus share the same pivot.
-    fn touch_inventory_scale(&self) -> f32 {
-        if self.screen == Screen::Inventory && crate::touch_visible() {
-            1.20
-        } else {
-            1.0
+    fn touch_inventory_scale(&self, batch: &HudBatch) -> f32 {
+        if self.screen != Screen::Inventory || !crate::touch_visible() {
+            return 1.0;
         }
+        // Keep the entire enlarged panel inside the viewport. On short
+        // phone layouts, reduce the multiplier just enough to protect the
+        // armor/player preview at the top and the hotbar at the bottom.
+        let panel_height = self.screen_height().max(1.0);
+        let origin_y = ((batch.height - panel_height) * 0.5).max(0.0);
+        let available = (batch.height - 4.0 - origin_y) / panel_height;
+        1.20_f32.min(available.max(1.0))
     }
     fn inventory_scale_pivot(&self, batch: &HudBatch) -> (f32, f32) {
         let (ox, oy) = self.inventory_origin(batch);
@@ -8528,7 +8533,7 @@ impl Game<'_> {
         (ox + width * 0.5, oy)
     }
     fn inventory_input_point(&self, batch: &HudBatch, x: f32, y: f32) -> (f32, f32) {
-        let scale = self.touch_inventory_scale();
+        let scale = self.touch_inventory_scale(batch);
         if scale == 1.0 {
             return (x, y);
         }
@@ -8536,7 +8541,7 @@ impl Game<'_> {
         (cx + (x - cx) / scale, cy + (y - cy) / scale)
     }
     fn inventory_display_rect(&self, batch: &HudBatch, rect: [f32; 4]) -> [f32; 4] {
-        let scale = self.touch_inventory_scale();
+        let scale = self.touch_inventory_scale(batch);
         if scale == 1.0 {
             return rect;
         }
@@ -9057,7 +9062,7 @@ impl Game<'_> {
         } else {
             None
         };
-        let touch_scale = self.touch_inventory_scale();
+        let touch_scale = self.touch_inventory_scale(batch);
         if touch_scale > 1.0 {
             let (pivot_x, pivot_y) = self.inventory_scale_pivot(batch);
             batch.scale_since(panel_start, pivot_x, pivot_y, touch_scale, touch_scale);
