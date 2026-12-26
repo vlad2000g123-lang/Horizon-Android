@@ -1291,7 +1291,7 @@ impl Launcher {
 
         if self.catalog.page == Page::Play {
             // Russian-first mobile launcher: nickname, clear Play action and
-            // live Бокси гейм студио installation telemetry all fit on a landscape phone.
+            // live Название студии installation telemetry all fit on a landscape phone.
             let panel_w = (w - 32.0).max(120.0).min(460.0);
             let panel_x = (w - panel_w) * 0.5;
             let field_y = ((h - 214.0) * 0.5 + 38.0)
@@ -1567,7 +1567,7 @@ impl Launcher {
         self.targets
             .push(([pill_x, pill_y, pill_w, pill_h], Action::Account));
 
-        // ---- Left Obsidian Бокси NavigationRail + Active Emerald Indicator ----
+        // ---- Left Obsidian Название игры NavigationRail + Active Emerald Indicator ----
         let sidebar_w = if w < 440.0 {
             112.0
         } else if w < 560.0 {
@@ -1830,7 +1830,7 @@ impl Launcher {
                 let bento_y = notice_y + notice_h + v_gap;
                 let bento_h = (total_avail_h - hero_h - notice_h - v_gap * 2.0).max(94.0);
 
-                // Mandatory Archive & Migration Notice: Бокси -> Diamond Launcher + Discord CTA
+                // Mandatory Archive & Migration Notice: Horizon Android -> Diamond Launcher + Discord CTA
                 ui.rounded(content_x, notice_y, content_w, notice_h, 8.0, mc_diamond_soft());
                 ui.stroke_rounded(content_x, notice_y, content_w, notice_h, 8.0, 2.0, mc_diamond_accent());
                 let (disc_r, text_w) = if narrow_play {
@@ -1887,7 +1887,7 @@ impl Launcher {
                 );
                 self.targets.push((disc_r, Action::Discord));
 
-                // 1. Obsidian Бокси Hero Banner Card with crisp 2px pixel frame & Split Button CTA
+                // 1. Obsidian Название игры Hero Banner Card with crisp 2px pixel frame & Split Button CTA
                 ui.m3_tonal_card(content_x, card_y, content_w, hero_h, 18.0, true);
                 ui.stroke_rounded(content_x, card_y, content_w, hero_h, 18.0, 2.0, my3_border());
                 ui.rounded(
@@ -1899,7 +1899,7 @@ impl Launcher {
                     my3_accent_soft(),
                 );
                 ui.icon(
-                    Icon::БоксиLogo,
+                    Icon::HorizonLogo,
                     content_x + 28.0,
                     card_y + 26.0,
                     22.0,
@@ -2281,7 +2281,7 @@ impl Launcher {
                 use crate::shader_catalog::Origin;
                 let seg_w = 104.0;
                 let group_x = content_x + content_w - seg_w * 2.0 - 3.0;
-                for (i, origin) in [Origin::Бокси, Origin::Modrinth].into_iter().enumerate() {
+                for (i, origin) in [Origin::Horizon, Origin::Modrinth].into_iter().enumerate() {
                     let rx = group_x + i as f32 * (seg_w + 3.0);
                     let rect = [rx, header_y - 2.0, seg_w, 30.0];
                     let active = self.catalog.config.shader_source == origin;
@@ -2391,7 +2391,7 @@ impl Launcher {
                 .enumerate()
                 .filter(|(_, p)| {
                     !(page == Page::Mods
-                        && p.source == crate::browser::SourceId::Бокси
+                        && p.source == crate::browser::SourceId::Horizon
                         && horizon_client::mod_list::ANDROID_BUNDLED
                             .iter()
                             .any(|(id, _, _)| *id == p.id))
@@ -2399,7 +2399,7 @@ impl Launcher {
                 .collect();
             let is_horizon_paged = page == Page::Mods
                 || (page == Page::Shaders
-                    && self.catalog.config.shader_source == crate::shader_catalog::Origin::Бокси);
+                    && self.catalog.config.shader_source == crate::shader_catalog::Origin::Horizon);
             let total_horizon_items = bundled.len() + catalog_rows.len();
             let total_pages = if is_horizon_paged {
                 total_horizon_items
@@ -4526,7 +4526,7 @@ impl Launcher {
             my3_accent(),
         );
         ui.icon(
-            Icon::БоксиLogo,
+            Icon::HorizonLogo,
             mx + 32.0,
             head_y + 12.0,
             22.0,
@@ -5926,7 +5926,7 @@ impl Launcher {
                 }
                 cy += prev_h + 14.0;
 
-                // 2. Appearance Mode (Dark vs Light) & Background Mode (Solid, Gradient, Бокси, Nightly, Custom GIF)
+                // 2. Appearance Mode (Dark vs Light) & Background Mode (Solid, Gradient, Horizon, Nightly, Custom GIF)
                 if cy + 44.0 >= list_top && cy <= list_bottom {
                     let half = (content_w - 10.0) * 0.5;
                     let quarter = (half - 6.0) * 0.5;
@@ -5966,8 +5966,8 @@ impl Launcher {
                         ),
                         (
                             "Бокси BG",
-                            BackgroundMode::Бокси,
-                            theme_cfg.background_mode == BackgroundMode::Бокси,
+                            BackgroundMode::Horizon,
+                            theme_cfg.background_mode == BackgroundMode::Horizon,
                         ),
                         (
                             "Nightly BG",
@@ -7123,7 +7123,7 @@ impl Launcher {
                     cur_y += err_h + 10.0;
                 }
 
-                // 3. Provider Cards: Бокси гейм студио / Ely.by / Offline (2px obsidian frames, >=44dp buttons)
+                // 3. Provider Cards: Название компании / Ely.by / Offline (2px obsidian frames, >=44dp buttons)
                 let providers: [(&str, &str, &str, Action, bool); 3] = [
                     (
                         "Бокси гейм студио / Xbox Live",
@@ -7287,7 +7287,7 @@ impl Launcher {
                     .find(|(bid, _, _)| *bid == id)
                 {
                     let project = crate::browser::Project {
-                        source: crate::browser::SourceId::Бокси,
+                        source: crate::browser::SourceId::Horizon,
                         id: (*id).to_owned(),
                         slug: (*id).to_owned(),
                         title: (*title).to_owned(),
@@ -7947,7 +7947,7 @@ impl Launcher {
                 self.login.ely = false;
                 if self.login.signed_in {
                     // Already signed in: open the selector, with the current
-                    // Бокси гейм студио/Ely.by account called out, instead of asking
+                    // Название компании/Ely.by account called out, instead of asking
                     // the player to choose a provider again.
                     self.login.providers = false;
                     self.login.choosing = true;
@@ -8171,7 +8171,7 @@ impl Launcher {
                 let is_horizon_paged = self.catalog.page == Page::Mods
                     || (self.catalog.page == Page::Shaders
                         && self.catalog.config.shader_source
-                            == crate::shader_catalog::Origin::Бокси);
+                            == crate::shader_catalog::Origin::Horizon);
                 if is_horizon_paged {
                     let bundled_count = if self.catalog.page == Page::Mods {
                         let query = self.catalog.query.trim().to_lowercase();
@@ -8192,7 +8192,7 @@ impl Launcher {
                         .iter()
                         .filter(|p| {
                             !(self.catalog.page == Page::Mods
-                                && p.source == crate::browser::SourceId::Бокси
+                                && p.source == crate::browser::SourceId::Horizon
                                 && horizon_client::mod_list::ANDROID_BUNDLED
                                     .iter()
                                     .any(|(id, _, _)| *id == p.id))
@@ -8216,7 +8216,7 @@ impl Launcher {
                     let is_horizon_paged = self.catalog.page == Page::Mods
                         || (self.catalog.page == Page::Shaders
                             && self.catalog.config.shader_source
-                                == crate::shader_catalog::Origin::Бокси);
+                                == crate::shader_catalog::Origin::Horizon);
                     if !is_horizon_paged {
                         self.catalog.search(&self.home);
                     }
