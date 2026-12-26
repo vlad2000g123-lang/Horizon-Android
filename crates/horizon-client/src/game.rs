@@ -643,7 +643,7 @@ impl Options {
             match arg.as_str() {
                 "--help" | "-h" => {
                     println!(
-                        "Horizon — Minecraft Java Edition {} in Rust\n\n  --resources PATH        Prepared resources (horizon-prepare)\n  --render-distance N     Chunks, 2..128 (default 12)\n  --world NAME            World folder under saves/ (default \"New World\")\n  --seed N                World seed for new worlds (default 0)\n  --width N, --height N   Window size (default 1280 x 720)\n  --creative              Creative mode (default survival)\n  --test-terrain          Simple test terrain instead of vanilla generation\n  --frames N              Exit after N frames (testing)\n  --world-frames N        Exit after N frames drawn in the world (testing)\n  --smoke-report PATH     Write a JSON report on exit\n  --benchmark SCENARIO    Run a benchmark (standard, village, forest, ocean, mountain), write its report to benchmarks/ and quit\n  --control               Accept horizon-ctl commands on a local socket\n  --control-socket PATH   Control socket path (default $XDG_RUNTIME_DIR/horizon-control.sock)\n  --server HOST[:PORT]    Join a multiplayer server (offline mode) at start\n  --quickPlaySingleplayer WORLD  Open this world of saves/ at start, only if it exists (vanilla's)\n  --quickPlayMultiplayer HOST[:PORT]  The same as --server (vanilla's name)\n  --name NAME             Player name for multiplayer (default: generated once, kept in horizon-player.txt)\n  --session-file PATH     Signed-in account from the launcher (read once, then deleted)\n  --session-stdin         The same account as JSON on standard input\n  --game-dir DIR          Game folder: saves, options.txt, packs, mods (default: the working directory)\n  --home DIR              Logs and crash reports (default $HORIZON_HOME, else the platform data folder)\n  --fullscreen            Open the window fullscreen\n  --launch-api            Print the Launch API version and options as JSON (docs/api/launch.md)\n  --dev-mod PATH          A content mod (.hmod or folder) to develop: always on\n  --in-frame              DEPRECATED, do not use: unsupported, will be removed soon (also --no-server-thread)\n  --pregen                Add Horizon's /pregen command (docs/pregeneration.md)\n\nControls: mouse look, WASD move, Space jump, Left Shift sneak, Left Ctrl sprint,\nleft click break, right click place/use, 1-9/scroll hotbar, E inventory,\nQ drop, F3 debug, Esc pause.",
+                        "Horizon — Название игры Java Edition {} in Rust\n\n  --resources PATH        Prepared resources (horizon-prepare)\n  --render-distance N     Chunks, 2..128 (default 12)\n  --world NAME            World folder under saves/ (default \"New World\")\n  --seed N                World seed for new worlds (default 0)\n  --width N, --height N   Window size (default 1280 x 720)\n  --creative              Creative mode (default survival)\n  --test-terrain          Simple test terrain instead of vanilla generation\n  --frames N              Exit after N frames (testing)\n  --world-frames N        Exit after N frames drawn in the world (testing)\n  --smoke-report PATH     Write a JSON report on exit\n  --benchmark SCENARIO    Run a benchmark (standard, village, forest, ocean, mountain), write its report to benchmarks/ and quit\n  --control               Accept horizon-ctl commands on a local socket\n  --control-socket PATH   Control socket path (default $XDG_RUNTIME_DIR/horizon-control.sock)\n  --server HOST[:PORT]    Join a multiplayer server (offline mode) at start\n  --quickPlaySingleplayer WORLD  Open this world of saves/ at start, only if it exists (vanilla's)\n  --quickPlayMultiplayer HOST[:PORT]  The same as --server (vanilla's name)\n  --name NAME             Player name for multiplayer (default: generated once, kept in horizon-player.txt)\n  --session-file PATH     Signed-in account from the launcher (read once, then deleted)\n  --session-stdin         The same account as JSON on standard input\n  --game-dir DIR          Game folder: saves, options.txt, packs, mods (default: the working directory)\n  --home DIR              Logs and crash reports (default $HORIZON_HOME, else the platform data folder)\n  --fullscreen            Open the window fullscreen\n  --launch-api            Print the Launch API version and options as JSON (docs/api/launch.md)\n  --dev-mod PATH          A content mod (.hmod or folder) to develop: always on\n  --in-frame              DEPRECATED, do not use: unsupported, will be removed soon (also --no-server-thread)\n  --pregen                Add Horizon's /pregen command (docs/pregeneration.md)\n\nControls: mouse look, WASD move, Space jump, Left Shift sneak, Left Ctrl sprint,\nleft click break, right click place/use, 1-9/scroll hotbar, E inventory,\nQ drop, F3 debug, Esc pause.",
                         horizon_core::VANILLA_VERSION
                     );
                     return Ok(None);
@@ -855,7 +855,7 @@ enum FallStep {
     Landed([i32; 3]),
 }
 /// A guest's right click comes as one packet per hand and part
-/// (`Minecraft.startUseItem`): `ServerGamePacketListenerImpl.handleUseItemOn`
+/// (`Название игры.startUseItem`): `ServerGamePacketListenerImpl.handleUseItemOn`
 /// does the block's and `ItemStack.useOn`'s part, `handleUseItem` the
 /// item's own (`Item.use`). Running both for either would use the item twice.
 #[derive(Clone, Copy)]
@@ -1931,7 +1931,7 @@ impl UiResources {
         })
     }
 }
-/// What a resource pack reload replaces (`Minecraft.reloadResourcePacks`):
+/// What a resource pack reload replaces (`Название игры.reloadResourcePacks`):
 /// block models and sprites with their meshing tables, item models,
 /// translations and the textures read on the CPU. Each game holds its own;
 /// cloning shares the loaded data.
@@ -2153,7 +2153,7 @@ struct Game<'a> {
     /// A server's Code of Conduct to accept (game/code_of_conduct.rs).
     code_of_conduct: Option<code_of_conduct::Prompt>,
     dialogs: dialogs::DialogState,
-    /// Single player's server while it loads its world (`Minecraft.doWorldLoad`).
+    /// Single player's server while it loads its world (`Название игры.doWorldLoad`).
     integrated_starting: Option<integrated::Starting>,
     world_renderer_ready: bool,
     collision: &'a BlockCollisionRegistry<'a>,
@@ -2255,7 +2255,7 @@ struct Game<'a> {
     /// The candidate window's area last given to the window, in pixels.
     ime_area: Option<[i32; 4]>,
     /// When the window lost focus, while it is still without
-    /// (`Minecraft.lastActiveTime`: pausing waits 500 ms).
+    /// (`Название игры.lastActiveTime`: pausing waits 500 ms).
     focus_lost: Option<Instant>,
     /// The keyboard's modifier state (`KeyEvent.modifiers`).
     modifiers: winit::keyboard::ModifiersState,
@@ -2274,7 +2274,7 @@ struct Game<'a> {
     toggles: horizon_client::keymapping::ToggleKeys,
     /// A world screen with the pointer captured was open last frame.
     was_playing: bool,
-    /// Minecraft.pause: a single-player screen that pauses the game is open.
+    /// Название игры.pause: a single-player screen that pauses the game is open.
     pause: bool,
     debug: bool,
     screen: Screen,
@@ -2450,7 +2450,7 @@ struct Game<'a> {
     tool_highlight: horizon_client::hud_overlays::ToolHighlight,
     /// `Hud.autosaveIndicatorValue`.
     saving_indicator: horizon_client::hud_overlays::SavingIndicator,
-    /// This game's world is autosaving this tick (`MinecraftServer.isSaving`).
+    /// This game's world is autosaving this tick (`Название игрыServer.isSaving`).
     autosaving: bool,
     applied_modifiers: Vec<(String, String)>,
     experience: Experience,
@@ -2470,7 +2470,7 @@ struct Game<'a> {
     /// Whether the main and off hand's slots were set to a new stack that
     /// the hand doesn't show yet (`Game::hand_stack_replaced`).
     hands_replaced: [bool; 2],
-    /// `Minecraft`'s attack handling, attack clicks since the last tick and
+    /// `Название игры`'s attack handling, attack clicks since the last tick and
     /// the attack strength tickers the hand reads.
     clicks: horizon_client::first_person::Clicks,
     attack_clicks: u32,
@@ -2751,14 +2751,14 @@ struct Game<'a> {
     debug_keys: horizon_client::debug_keys::DebugKeys,
     /// The F3 overlay's charts (F3+2, F3+3).
     debug_charts: horizon_client::debug_chart::DebugCharts,
-    /// `Minecraft.debugEntries`: what the overlay and the debug renderers
+    /// `Название игры.debugEntries`: what the overlay and the debug renderers
     /// show (`debug-profile.json`, F3+F6).
     debug_entries: horizon_client::debug_entries::DebugEntries,
     /// `DebugOptionsScreen` while it is open (game/debug_options.rs).
     debug_options: Option<debug_options::DebugOptionsUi>,
     /// `DebugEntryMemory`'s readings (game/debug_lines.rs).
     memory_meter: std::cell::RefCell<horizon_client::debug_overlay::MemoryMeter>,
-    /// `Minecraft.gpuUtilization`: the last timed frame's GPU time over its
+    /// `Название игры.gpuUtilization`: the last timed frame's GPU time over its
     /// CPU time, in percent.
     gpu_utilization: f64,
     /// The mobs `mob_geometry` drew last frame (`lastEntityRenderStateCount`).
@@ -2785,7 +2785,7 @@ struct Game<'a> {
     world_icon: Option<WorldIcon>,
     /// The block a guest is acting on (game/lan_actions.rs).
     forced_hit: Option<Hit>,
-    /// `Minecraft.hitResult` while the clicks of a tick act (game/remote.rs
+    /// `Название игры.hitResult` while the clicks of a tick act (game/remote.rs
     /// `remote_handle_input`): picked once, so a creative break does not
     /// move the use that follows it past the broken block.
     tick_hit: Option<Option<Hit>>,
@@ -3046,7 +3046,7 @@ impl Game<'_> {
     /// crosshair target (blocks, fluids, entities, mod raycasts) is found
     /// along this ray, so a tracked controller can stand in for it.
     fn aim(&self) -> Option<([f64; 3], [f64; 3])> {
-        // Minecraft.pick: from the camera entity's eyes along its view
+        // Название игры.pick: from the camera entity's eyes along its view
         // (LivingEntity.getViewYRot: the head's yaw).
         if let Some(m) = self.camera_mob() {
             return Some((
@@ -5661,7 +5661,7 @@ impl Game<'_> {
     fn use_item(&mut self) -> Result<Option<Hand>> {
         self.with_player_actor(|game| game.use_item_as_player())
     }
-    /// `Minecraft.startUseItem`: the main hand, then the off hand.
+    /// `Название игры.startUseItem`: the main hand, then the off hand.
     fn use_item_as_player(&mut self) -> Result<Option<Hand>> {
         // Spectators only look (MultiPlayerGameMode.useItemOn/useItem pass),
         // but on a server a spectator's use on a block opens the block's
@@ -5708,7 +5708,7 @@ impl Game<'_> {
         };
         let entity = guest.is_none() && self.entity_targeted();
         for hand in hands {
-            // The off hand's turn starts on the entity too (Minecraft.startUseItem).
+            // The off hand's turn starts on the entity too (Название игры.startUseItem).
             if entity && hand == Hand::Off && self.with_hand(hand, |g| g.interact_entity(None))? {
                 return Ok(Some(hand));
             }
@@ -5733,7 +5733,7 @@ impl Game<'_> {
     /// `Player.interactOn` with the acting hand: whether it took the click. A
     /// guest's interact packet names its entity (`target`), which the helpers
     /// use as it is; the local player picks from the crosshair instead, the
-    /// way `Minecraft.hitResult` does.
+    /// way `Название игры.hitResult` does.
     fn interact_entity(&mut self, target: Option<InteractTarget>) -> Result<bool> {
         // Native mods, where Player.interactOn starts: before the entity's
         // own interact and the item's interactLivingEntity. The entity is the
@@ -6019,7 +6019,7 @@ impl Game<'_> {
         if let Some(hit) = block_hit
             && let Some(success) = self.debug_stick_use_on(hit.pos)?
         {
-            // `Minecraft.startUseItem`: the stick's client-side `useOn` is
+            // `Название игры.startUseItem`: the stick's client-side `useOn` is
             // SUCCESS, so the actor's hand swings; a remote guest swings in
             // its own client, not on the server.
             if self.lan_acting.is_none() {
@@ -6843,7 +6843,7 @@ impl Game<'_> {
         self.previous_position = feet;
         if entering {
             // The world's first player: a server's client gets it with its
-            // level (Minecraft.setLevel), which stops every sound.
+            // level (Название игры.setLevel), which stops every sound.
             self.stop_sounds_for_new_level();
         }
         self.player = Some(player);
@@ -6940,7 +6940,7 @@ impl Game<'_> {
         }
         if running {
             self.advance_clock();
-            // `MinecraftServer.tickChildren`: `commandFunctions` runs before
+            // `Название игрыServer.tickChildren`: `commandFunctions` runs before
             // any level ticks, so a tick function that polls for the drop a
             // block just made still finds it with `Age: 0`
             // (`EntityTickList.ensureActiveIsNotIterated` gives an entity
@@ -7429,12 +7429,12 @@ impl Game<'_> {
             self.tick_client_ambient();
         }
         if running {
-            // MinecraftServer.tickServer: GameTestTicker.SINGLETON.tick().
+            // Название игрыServer.tickServer: GameTestTicker.SINGLETON.tick().
             self.tick_game_tests();
         }
         // ServerBossEvent broadcasts, after this level's entities have ticked.
         self.publish_boss_bars();
-        // Minecraft.handleKeybinds: held use repeats only while no item is in
+        // Название игры.handleKeybinds: held use repeats only while no item is in
         // use (a raised shield or a drawn bow places and uses nothing).
         if self.right
             && self.use_delay == 0
@@ -7644,7 +7644,7 @@ impl Game<'_> {
     pub(super) fn singleplayer_paused(&self) -> bool {
         self.pause || self.pauses_game()
     }
-    /// `Minecraft.pause`: a single-player game with a pausing screen open.
+    /// `Название игры.pause`: a single-player game with a pausing screen open.
     fn pauses_game(&self) -> bool {
         self.has_singleplayer_server()
             && !self.is_published()
@@ -7668,7 +7668,7 @@ impl Game<'_> {
     }
     /// A screen open over gameplay while `screen` stays `Playing`: a book or
     /// lectern, a sign, a server dialog, the code of conduct, a link or
-    /// server pack prompt (vanilla's `Minecraft.screen` is set for each).
+    /// server pack prompt (vanilla's `Название игры.screen` is set for each).
     fn screen_over_playing(&self) -> bool {
         self.book.is_some()
             || self.sign_edit.is_some()
@@ -7677,7 +7677,7 @@ impl Game<'_> {
             || self.link_prompt.is_some()
             || self.server_packs.prompt.is_some()
     }
-    /// `Minecraft.pauseIfInactive`: a window without focus for more than 500 ms
+    /// `Название игры.pauseIfInactive`: a window without focus for more than 500 ms
     /// pauses the game. An open screen (books, signs, the pack prompt, a server
     /// dialog) stays instead of pausing (`Gui.setPauseScreen`).
     fn pause_if_inactive(&mut self) {
@@ -8549,28 +8549,9 @@ impl Game<'_> {
     fn mobile_container_panel_height(&self) -> f32 {
         self.screen_height().max(166.0)
     }
-    fn mobile_container_player_panel_x(&self) -> f32 {
-        let (left_width, left_shift) = self.mobile_container_left_geometry();
-        left_width + 8.0 + left_shift
-    }
-    fn mobile_container_player_panel_y(&self) -> f32 {
-        (self.mobile_container_panel_height() - 166.0) * 0.5
-    }
-    fn mobile_container_player_slot_position(&self, slot: usize) -> Option<(f32, f32)> {
-        if slot >= 36 {
-            return None;
-        }
-        let x = self.mobile_container_player_panel_x() + 8.0;
-        let y = self.mobile_container_player_panel_y();
-        Some(match slot {
-            0..9 => (x + slot as f32 * 18.0, y + 95.0),
-            9..36 => (
-                x + ((slot - 9) % 9) as f32 * 18.0,
-                y + 24.0 + ((slot - 9) / 9) as f32 * 18.0,
-            ),
-            _ => unreachable!(),
-        })
-    }
+
+
+
     /// The player-inventory region already present in some vanilla menu
     /// textures. Mask it so the player's items appear only in the right pane.
     fn mobile_container_left_mask(&self) -> (f32, f32, f32) {
@@ -8611,47 +8592,48 @@ impl Game<'_> {
         if !self.mobile_touch_container_layout() {
             return;
         }
-        let (_, left_shift) = self.mobile_container_left_geometry();
         let (mask_x, mask_y, mask_width) = self.mobile_container_left_mask();
         let panel_height = self.mobile_container_panel_height();
-        let mask_y = mask_y.clamp(0.0, panel_height);
-        if mask_y < panel_height {
-            let x = ox + left_shift + mask_x;
-            let y = oy + mask_y;
-            let atlas = &self.gui.atlas;
-            batch.fill(
-                atlas,
-                x,
-                y,
-                mask_width,
-                panel_height - mask_y,
-                rgba(22, 24, 28, 242),
-            );
-            batch.fill(atlas, x, y, mask_width, 1.0, rgba(116, 121, 130, 230));
+        // Container rows remain at the top. The player's 27 inventory slots
+        // and hotbar are stacked below them, as in Bedrock's touch menu.
+        let starts_after_container = self.chest_rows().is_some()
+            || self.container_block_is_shulker()
+            || matches!(self.container_kind(), Some(BlockEntity::Crafter(_)));
+        let panel_y = if starts_after_container {
+            mask_y
+        } else {
+            (mask_y - 16.0).max(0.0)
         }
-        let x = ox + self.mobile_container_player_panel_x();
-        let y = oy + self.mobile_container_player_panel_y();
+        .clamp(0.0, panel_height);
+        let x = ox + mask_x;
+        let y = oy + panel_y;
+        let height = (panel_height - panel_y).max(0.0);
         let atlas = &self.gui.atlas;
-        batch.fill(atlas, x, y, 176.0, 166.0, rgba(22, 24, 28, 242));
-        batch.fill(atlas, x, y, 176.0, 1.0, rgba(116, 121, 130, 230));
-        batch.fill(atlas, x, y + 165.0, 176.0, 1.0, rgba(8, 9, 11, 255));
-        batch.fill(atlas, x, y, 1.0, 166.0, rgba(116, 121, 130, 230));
-        batch.fill(atlas, x + 175.0, y, 1.0, 166.0, rgba(8, 9, 11, 255));
-        let inventory = self.translate("container.inventory", "Inventory");
+
+        batch.fill(atlas, x, y, mask_width, height, rgba(42, 44, 47, 248));
+        batch.fill(atlas, x, y, mask_width, 1.0, rgba(126, 130, 136, 255));
+        batch.fill(atlas, x, y + height - 1.0, mask_width, 1.0, rgba(12, 13, 15, 255));
+        batch.fill(atlas, x, y, 1.0, height, rgba(126, 130, 136, 255));
+        batch.fill(atlas, x + mask_width - 1.0, y, 1.0, height, rgba(12, 13, 15, 255));
+
+        let inventory = self.translate("container.inventory", "Инвентарь");
         batch.text(
             atlas,
             &inventory,
             x + 8.0,
-            y + 8.0,
-            rgba(64, 64, 64, 255),
+            y + 4.0,
+            rgba(238, 238, 238, 255),
             false,
         );
+
+        // Recreate the slot wells after masking the vanilla player-inventory
+        // area. Item drawing and touch hit testing still use slot_position().
         for slot in 0..36 {
             let (sx, sy) = self.slot_position(slot);
             let sx = ox + sx - 1.0;
             let sy = oy + sy - 1.0;
-            batch.fill(atlas, sx, sy, 18.0, 18.0, rgba(7, 8, 10, 245));
-            batch.fill(atlas, sx + 1.0, sy + 1.0, 16.0, 16.0, rgba(62, 65, 70, 235));
+            batch.fill(atlas, sx, sy, 18.0, 18.0, rgba(16, 17, 19, 255));
+            batch.fill(atlas, sx + 1.0, sy + 1.0, 16.0, 16.0, rgba(76, 79, 83, 255));
         }
     }
     /// The mobile layout is designed at its natural height; only older
@@ -8702,35 +8684,15 @@ impl Game<'_> {
         if self.screen == Screen::Creative {
             return Self::creative_origin(batch);
         }
-        let mobile_container = self.mobile_touch_container_layout();
-        let (width, height, left_shift) = if self.mobile_touch_inventory() {
-            (288.0, 166.0, 0.0)
-        } else if mobile_container {
-            let (left_width, shift) = self.mobile_container_left_geometry();
-            (
-                left_width + 8.0 + 176.0,
-                self.mobile_container_panel_height(),
-                shift,
-            )
-        } else {
-            (
-                self.native_screen_width().unwrap_or(176.0),
-                self.screen_height(),
-                0.0,
-            )
-        };
-        let recipe_shift = if mobile_container {
-            // The paired panes already use the full landscape width.
-            0.0
-        } else if self.mobile_touch_inventory() {
-            // Reserve a strip for the recipe book without pushing the wide
-            // panel off a small landscape display.
-            self.recipe_book_shift(batch.width).min(36.0)
-        } else {
-            self.recipe_book_shift(batch.width)
-        };
-        let (x, y) = batch.centered_origin(width, height);
-        (x - left_shift + recipe_shift, y)
+        if self.mobile_touch_inventory() {
+            let (x, y) = batch.centered_origin(288.0, 166.0);
+            return (x + self.recipe_book_shift(batch.width).min(36.0), y);
+        }
+        // Every container uses its native single-column width. The player's
+        // inventory is below the container grid, never in a second side pane.
+        let width = self.native_screen_width().unwrap_or(176.0);
+        let (x, y) = batch.centered_origin(width, self.screen_height());
+        (x + self.recipe_book_shift(batch.width), y)
     }
     /// Slot ids: 0..36 player inventory, 100..109 crafting grid, 200 result.
     fn container_kind(&self) -> Option<&BlockEntity> {
@@ -8855,11 +8817,6 @@ impl Game<'_> {
     }
     /// InventoryMenu / CraftingMenu slot layouts.
     fn slot_position(&self, i: usize) -> (f32, f32) {
-        if self.mobile_touch_container_layout()
-            && let Some(position) = self.mobile_container_player_slot_position(i)
-        {
-            return position;
-        }
         if self.mobile_touch_inventory() {
             // Left column: armor and offhand around the full player preview.
             // Lower-left: 2x2 crafting. Right: 3x9 inventory and hotbar.
@@ -11643,7 +11600,7 @@ impl Game<'_> {
             return false;
         }
         self.attack_mob(index);
-        // Minecraft.startAttack swings after the attack.
+        // Название игры.startAttack swings after the attack.
         self.swing_arm();
         true
     }
@@ -12538,7 +12495,7 @@ impl Game<'_> {
             return Ok(());
         }
         if let Some(mut remote) = self.remote.take() {
-            // Minecraft.disconnect closes the connection, so the host sees a clean leave.
+            // Название игры.disconnect closes the connection, so the host sees a clean leave.
             remote.session.disconnect();
             self.saved_for_exit = true;
             return Ok(());
@@ -12579,7 +12536,7 @@ impl Game<'_> {
         horizon_client::crash::clear_detail("World");
         self.debug_charts.reset();
         self.boss_overlay.reset();
-        // GameRenderer.resetData (Minecraft.clearClientLevel).
+        // GameRenderer.resetData (Название игры.clearClientLevel).
         self.item_activation.reset();
         self.kept_block_entities.get_mut().clear();
         self.bosses = Default::default();
@@ -15175,7 +15132,7 @@ impl Game<'_> {
         if self.renderer.as_mut().is_some_and(|r| r.display_changed()) {
             self.apply_ui_settings();
         }
-        // Minecraft.doWorldLoad: the LevelLoadingScreen while single player's
+        // Название игры.doWorldLoad: the LevelLoadingScreen while single player's
         // server starts, with the server's chunk map and progress.
         if let Some(starting) = &self.integrated_starting {
             // The server's progress once it has some (`hasProgress`).
@@ -15291,7 +15248,7 @@ impl Game<'_> {
                     &self.gui.atlas,
                     reload.progress.line(),
                     reload.progress.fraction(),
-                    self.settings.file.bool("darkMojangStudiosBackground"),
+                    self.settings.file.bool("darkНазвание студииStudiosBackground"),
                 );
                 return renderer.render(&loading_frame(&hud));
             }
@@ -16352,7 +16309,7 @@ impl Game<'_> {
                     KeyCode::Digit8 => 7,
                     _ => 8,
                 };
-                // Minecraft.handleKeybinds: a spectator's number keys drive
+                // Название игры.handleKeybinds: a spectator's number keys drive
                 // the spectator menu, not the hotbar; a creative player
                 // holding the load or save toolbar key loads or saves a
                 // toolbar instead (load first when both are held).
@@ -16403,7 +16360,7 @@ impl Game<'_> {
         }
         match button {
             MouseButton::Left => {
-                // KeyMapping.click: Minecraft.tick starts the attack.
+                // KeyMapping.click: Название игры.tick starts the attack.
                 if pressed {
                     self.attack_clicks += 1;
                 }
@@ -16416,14 +16373,14 @@ impl Game<'_> {
                     .button(3, pressed, false, self.settings.toggle_use);
                 self.right = self.toggles.is_down(3);
                 // handleKeybinds consumes use clicks without acting while an
-                // item is in use. Minecraft.tick runs them after the attack
+                // item is in use. Название игры.tick runs them after the attack
                 // clicks, so a place and a break in one tick replace the block.
                 if pressed && self.using.is_none() {
                     self.use_clicks += 1;
                 }
             }
             MouseButton::Middle if pressed => {
-                // Minecraft.pickBlockOrEntity -> the server's handlePickItemFromBlock:
+                // Название игры.pickBlockOrEntity -> the server's handlePickItemFromBlock:
                 // the block's clone item, with its block entity's data on Ctrl in
                 // creative, picked from the inventory (`pick_item`).
                 if let Some(entity) = self.pick_entity_hit() {
@@ -16905,7 +16862,7 @@ impl ApplicationHandler for Game<'_> {
     }
     /// The application is ending. On macOS, Quit (Cmd+Q) ends it through
     /// applicationWillTerminate without a CloseRequested; vanilla's GLFW
-    /// window turns it into a window close, so Minecraft.stop saves the world.
+    /// window turns it into a window close, so Название игры.stop saves the world.
     fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
         self.shut_down();
     }
@@ -20207,7 +20164,7 @@ fn load_resources(
     // The menu bundle loads on this thread while workers build the world
     // bundle's core tables from the same root (`load_core`). A pack failure
     // in either starts both again with the game's own resources
-    // (Minecraft.rollbackResourcePacks).
+    // (Название игры.rollbackResourcePacks).
     let parallel = threads > 1;
     let mut offer = |ui: UiResources, root: &std::path::Path| {
         if menu {
@@ -20815,7 +20772,7 @@ fn start_game<'a>(
     game.rest_loader = rest_loader;
     game.ui.vanilla_root = vanilla_root;
     if let Some(error) = pack_error {
-        // Minecraft.clearResourcePacksOnError: the selection is cleared and
+        // Название игры.clearResourcePacksOnError: the selection is cleared and
         // saved, so the next launch starts without the packs.
         game.settings.resource_packs.clear();
         game.settings.save(&Game::options_path());
@@ -21656,7 +21613,7 @@ fn missing_resources(root: &std::path::Path) -> Option<String> {
     Some(format!(
         "Horizon's prepared game files are missing: no horizon-resources.json in {}\n\
          Horizon is started from its launcher: download it at {} (Download). It needs your \
-         own Minecraft: Java Edition; the launcher signs you in and prepares the game files.\n\
+         own Название игры: Java Edition; the launcher signs you in and prepares the game files.\n\
          Developers: horizon-prepare --prepare, or pass --resources <folder>",
         shown.display(),
         horizon_client::no_resources::DOWNLOAD_URL
@@ -21844,7 +21801,7 @@ pub fn run() -> Result<()> {
     }
     mods::register_components(&vanilla_root)?;
     let early_settings = Settings::load(&std::env::current_dir()?.join("options.txt"));
-    // Minecraft's constructor opens the narrator; a server has none.
+    // Название игры's constructor opens the narrator; a server has none.
     if options.execution_role.is_client() {
         narrator::start(&early_settings);
     }

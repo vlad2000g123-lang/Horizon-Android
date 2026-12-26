@@ -611,7 +611,11 @@ impl Screen {
     }
 
     pub fn list(saves: &Path) -> Self {
-        Self::list_with_name(saves, "Player00000")
+        let player_name = saves
+            .parent()
+            .map(crate::offline_name::load_or_create)
+            .unwrap_or_else(|| "Player00000".to_owned());
+        Self::list_with_name(saves, &player_name)
     }
     pub fn list_with_name(saves: &Path, player_name: &str) -> Self {
         let servers = servers::load(&servers_file(saves));
@@ -1449,7 +1453,7 @@ impl Screen {
             (Self::List { .. }, Some(42)) => {
                 *self = Self::Edit {
                     index: None,
-                    name: crate::lang::get_or("selectServer.defaultName", "Minecraft Server"),
+                    name: crate::lang::get_or("selectServer.defaultName", "Сервер «Название игры»"),
                     address: String::new(),
                     focus: 1,
                     packs: None,

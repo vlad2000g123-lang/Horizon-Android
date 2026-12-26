@@ -251,7 +251,7 @@ impl Default for Settings {
             toggle_crouch: false,
             toggle_sprint: false,
             auto_jump: false,
-            language: "en_us".into(),
+            language: "ru_ru".into()
             force_unicode: false,
             japanese_glyphs: false,
             chat_visibility: 0,
@@ -351,7 +351,7 @@ impl Settings {
             .unwrap_or_default();
         let keypad = crate::keypad::Settings::load(&path.with_file_name("horizon-keypad.json"));
         let touch = crate::touch::Settings::load_from(&path.with_file_name("horizon-touch.json"));
-        let settings = match fs::read(path) {
+        let mut settings = match fs::read(path) {
             Ok(bytes) => Self {
                 horizon,
                 controller,
@@ -371,6 +371,16 @@ impl Settings {
                 ..Self::default()
             },
         };
+        if let Some(dir) = path.parent() {
+            let marker = dir.join("horizon-russian-default-v1");
+            if !marker.exists() {
+                if settings.language == "en_us" {
+                    settings.language = "ru_ru".into();
+                    settings.file.set("lang", crate::options_file::V::Str("ru_ru".into()));
+                }
+                let _ = fs::write(marker, "ru_ru\n");
+            }
+        }
         settings.describe_for_crashes();
         // Options.load: the backend asked for at startup, what a restart is measured from.
         Self {

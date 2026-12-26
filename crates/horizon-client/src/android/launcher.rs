@@ -126,7 +126,7 @@ impl Launcher {
             if let Err(error) =
                 horizon_client::official_install::cleanup_completed_downloads(&cleanup_home)
             {
-                log::warn!("Could not clean completed Minecraft downloads: {error}");
+                log::warn!("Could not clean completed Название игры downloads: {error}");
             }
             if horizon_client::official_install::ready(&cleanup_home) {
                 let _ = horizon_client::android_resources::repair_structure_transforms(
@@ -183,6 +183,23 @@ impl Launcher {
         // First run: ensure independent MCPE and GoyControl storage directories exist,
         // and initialize MCPE Controls as the default active control system on fresh installs.
         let game_home = catalog.config.game_home(&home);
+        let _ = std::fs::create_dir_all(&game_home);
+        let saved_name_file = game_home.join(horizon_client::offline_name::FILE);
+        let saved_name = if saved_name_file.is_file() {
+            horizon_client::offline_name::load_or_create(&game_home)
+        } else if horizon_client::offline_name::is_valid(&catalog.config.name) {
+            let name = catalog.config.name.clone();
+            let _ = horizon_client::offline_name::save(&game_home, &name);
+            name
+        } else {
+            horizon_client::offline_name::load_or_create(&game_home)
+        };
+        if catalog.config.name != saved_name {
+            catalog.config.name = saved_name;
+            if let Err(error) = catalog.config.save(&home) {
+                log::warn!("Could not save the last player name: {error}");
+            }
+        }
         horizon_client::touch::Settings::ensure_system_storage(
             &game_home,
             horizon_client::touch::ControlStyle::Mcpe,
@@ -201,7 +218,7 @@ impl Launcher {
                 log::warn!("Cannot write the factory touch layout: {error}");
             }
         }
-        // Pre-warm Microsoft session in background at startup so pressing Play doesn't stall.
+        // Pre-warm Название компании session in background at startup so pressing Play doesn't stall.
         let prewarm_session_worker = if !ANDROID_OFFLINE_LAUNCH && crate::account::Accounts::load().selected().is_some() {
             let id = catalog.config.microsoft_client_id.clone();
             let game_home = catalog.config.game_home(&home);
@@ -516,6 +533,12 @@ impl Launcher {
         if self.login.pending() {
             return Ok(());
         }
+        let game_home = self.catalog.config.game_home(&self.home);
+        if horizon_client::offline_name::is_valid(&self.catalog.config.name)
+            && let Err(error) = horizon_client::offline_name::save(&game_home, &self.catalog.config.name)
+        {
+            log::warn!("Could not persist the launcher player name: {error}");
+        }
         crate::diagnostics::heartbeat(
             "play_requested",
             || serde_json::json!({"renderer":self.catalog.config.renderer.label(),"resolution_percent":self.catalog.config.render_scale.percent()}),
@@ -531,7 +554,7 @@ impl Launcher {
             if !self.launching {
                 self.launching = true;
                 self.error = None;
-                self.catalog.status = "Launching Minecraft 26.3...".into();
+                self.catalog.status = "Launching Название игры 26.3...".into();
                 let game_home = self.catalog.config.game_home(&self.home);
                 if !ANDROID_OFFLINE_LAUNCH && !self.session_ready && crate::account::Accounts::load().selected().is_some() {
                     let id = self.catalog.config.microsoft_client_id.clone();
@@ -935,7 +958,7 @@ impl ApplicationHandler for Launcher {
             if let Err(error) = result {
                 let message = error.to_string();
                 if message.contains("Dns Failed") || message.contains("lookup address") {
-                    self.fail("Minecraft download interrupted: DNS could not resolve the download host. Check your connection, VPN or Private DNS, then retry Download. Completed files are kept.");
+                    self.fail("Название игры download interrupted: DNS could not resolve the download host. Check your connection, VPN or Private DNS, then retry Download. Completed files are kept.");
                 } else {
                     self.fail(error);
                 }

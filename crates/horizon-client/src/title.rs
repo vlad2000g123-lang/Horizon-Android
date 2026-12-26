@@ -405,7 +405,7 @@ pub struct Title {
     warning_check: Cell<[f32; 4]>,
     /// The bottom notice's `PlainTextButton` as last drawn: x, y, width, height.
     credits_button: Cell<[f32; 4]>,
-    /// `Minecraft.allowsMultiplayer()` once the account's attributes are known.
+    /// `Название игры.allowsMultiplayer()` once the account's attributes are known.
     pub allows_multiplayer: bool,
     /// The ban screens `Gui.addInitialScreens` queued, shown once the title is up.
     ban_queue: std::collections::VecDeque<crate::ban_notice::Notice>,
@@ -532,7 +532,7 @@ fn world_info(world: &WorldEntry) -> crate::text::Text {
         return crate::text::Text::colored(
             lang::get_or(
                 "selectWorld.locked",
-                "Locked by another running instance of Minecraft.",
+                "Locked by another running instance of Название игры.",
             ),
             0xFF5555,
         );
@@ -2060,7 +2060,7 @@ Running out of disk space while in game can lead to your world being damaged.",
                 "accessibility_onboarding",
                 get(
                     "accessibility.onboarding.screen.title",
-                    "Welcome to Minecraft!
+                    "Welcome to Название игры!
 
 Would you like to enable the Narrator or visit the Accessibility Settings?",
                 ),
@@ -2141,7 +2141,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
                     ),
                     get(
                         "multiplayerWarning.message",
-                        "Caution: Online play is offered by third-party servers that are not owned, operated, or supervised by Mojang Studios or Microsoft. During online play, you may be exposed to unmoderated chat messages or other types of user-generated content that may not be suitable for everyone.",
+                        "Caution: Online play is offered by third-party servers that are not owned, operated, or supervised by Название студии or Название компании. During online play, you may be exposed to unmoderated chat messages or other types of user-generated content that may not be suitable for everyone.",
                     ),
                 ),
             ),
@@ -2180,7 +2180,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             ),
             _ => Narratable::button(b.label.clone(), rect, b.enabled),
         };
-        // TitleScreen.init adds the icon row after Minecraft Realms and before
+        // TitleScreen.init adds the icon row after Название игры Realms and before
         // Options... and Quit Game, which Horizon draws first.
         narratable.order(match b.id {
             5..=7 => 1,
@@ -2285,7 +2285,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
                 if let Some(nightly) = horizon_core::release::nightly_label() {
                     batch.text(atlas, &nightly, 2.0, 2.0, u32::MAX, true);
                 }
-                let notice = "Not affiliated with Mojang or Microsoft";
+                let notice = "Not affiliated with Название студии or Название компании";
                 // Keep the legal attribution as plain text; Multiplayer is the only title action.
                 self.credits_button.set([0.0; 4]);
                 batch.text(
@@ -2610,7 +2610,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
                         ),
                         lang::get_or(
                             "selectWorld.backupWarning.customized",
-                            "Unfortunately, we do not support customized worlds in this version of Minecraft. We can still load this world and keep everything the way it was, but any newly generated terrain will no longer be customized. We're sorry for the inconvenience!",
+                            "Unfortunately, we do not support customized worlds in this version of Название игры. We can still load this world and keep everything the way it was, but any newly generated terrain will no longer be customized. We're sorry for the inconvenience!",
                         ),
                         u32::MAX,
                     ),
@@ -2794,7 +2794,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
                 crate::ui::menu_background(batch, atlas, 0.0, 0.0, w, h, false);
                 let message = lang::get_or(
                     "multiplayerWarning.message",
-                    "Caution: Online play is offered by third-party servers that are not owned, operated, or supervised by Mojang Studios or Microsoft. During online play, you may be exposed to unmoderated chat messages or other types of user-generated content that may not be suitable for everyone.",
+                    "Caution: Online play is offered by third-party servers that are not owned, operated, or supervised by Название студии or Название компании. During online play, you may be exposed to unmoderated chat messages or other types of user-generated content that may not be suitable for everyone.",
                 );
                 // The message sits in a text box `width - 100` wide with 4 px
                 // inside, left aligned (FittingMultiLineTextWidget).
@@ -3996,6 +3996,12 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
         if let Mode::Multiplayer(screen) = &mut self.mode {
             screen.set_profile_name(&self.player_name);
         }
+        if crate::offline_name::is_valid(&self.player_name)
+            && let Some(dir) = self.saves.parent()
+            && let Err(error) = crate::offline_name::save(dir, &self.player_name)
+        {
+            log::warn!("Could not keep the multiplayer player name: {error}");
+        }
         if hit == Some(41)
             && let Mode::Multiplayer(crate::multiplayer::Screen::Direct { address }) = &mut self.mode
         {
@@ -4136,7 +4142,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             None => Mode::Main,
         };
     }
-    /// The account fetches vanilla starts in `Minecraft`'s constructor
+    /// The account fetches vanilla starts in `Название игры`'s constructor
     /// (`userPropertiesFuture`, `profileFuture`), run once per launch on a thread, only
     /// for a real online session (offline and demo have none). Their result decides
     /// `allowsMultiplayer` and queues `Gui.addInitialScreens`' ban notices, which open
@@ -4183,6 +4189,12 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             && let Some(name) = screen.profile_name()
         {
             self.player_name = name.to_owned();
+        }
+        if crate::offline_name::is_valid(&self.player_name)
+            && let Some(dir) = self.saves.parent()
+            && let Err(error) = crate::offline_name::save(dir, &self.player_name)
+        {
+            log::warn!("Could not keep the multiplayer player name: {error}");
         }
         if self.preparing {
             return;

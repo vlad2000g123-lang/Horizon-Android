@@ -170,6 +170,16 @@ impl Language {
         {
             apply_deprecated(&mut map, &bytes);
         }
+        for value in map.values_mut() {
+            *value = value
+                .replace("Mojang Studios", "Название студии")
+                .replace("Mojang", "Название студии")
+                .replace("MOJANG", "Название студии")
+                .replace("Microsoft", "Название компании")
+                .replace("MICROSOFT", "Название компании")
+                .replace("Minecraft", "Название игры")
+                .replace("MINECRAFT", "Название игры");
+        }
         let bidirectional = available(sources)
             .iter()
             .any(|info| info.code == code && info.bidirectional);

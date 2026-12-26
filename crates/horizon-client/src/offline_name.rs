@@ -40,6 +40,18 @@ pub fn load_or_create(dir: &Path) -> String {
     name
 }
 
+/// Save the player's last used name beside options.txt for the next launch.
+pub fn save(dir: &Path, name: &str) -> std::io::Result<()> {
+    if !is_valid(name) {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "invalid player name",
+        ));
+    }
+    fs::create_dir_all(dir)?;
+    fs::write(dir.join(FILE), format!("{KEY}{name}\n"))
+}
+
 fn parse(text: &str) -> Option<String> {
     text.lines()
         .find_map(|line| line.trim_end_matches('\r').strip_prefix(KEY))
