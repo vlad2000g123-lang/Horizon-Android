@@ -300,9 +300,9 @@ impl StartupMenu {
                 creative,
                 create: Some(Box::new(options)),
             },
-            Action::Connect { address, lan } => PendingWorldEntry::Server {
+            Action::Connect { address, lan, name } => PendingWorldEntry::Server {
                 address,
-                name: player_name,
+                name,
                 cookies: None,
                 lan,
             },
@@ -2738,6 +2738,7 @@ mod tests {
             Action::Connect {
                 address: "localhost:25565".into(),
                 lan: true,
+                name: "Guest".into(),
             },
             "Guest".into(),
         );

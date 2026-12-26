@@ -170,6 +170,20 @@ impl Language {
         {
             apply_deprecated(&mut map, &bytes);
         }
+        for value in map.values_mut() {
+            *value = value
+                .replace("Mojang Studios", "Бокси гейм студио")
+                .replace("Mojang", "Бокси гейм студио")
+                .replace("MOJANG", "Бокси гейм студио")
+                .replace("Microsoft", "Бокси гейм студио")
+                .replace("MICROSOFT", "Бокси гейм студио")
+                .replace("Minecraft", "Бокси")
+                .replace("MINECRAFT", "Бокси")
+                .replace("mojang studios", "Бокси гейм студио")
+                .replace("mojang", "Бокси гейм студио")
+                .replace("microsoft", "Бокси гейм студио")
+                .replace("minecraft", "Бокси");
+        }
         let bidirectional = available(sources)
             .iter()
             .any(|info| info.code == code && info.bidirectional);
@@ -321,6 +335,18 @@ mod tests {
             es_ve.get("horizon.options.on_screen_keyboard"),
             Some("Teclado en pantalla")
         );
+    }
+
+    #[test]
+    fn vanilla_brand_names_are_replaced_with_boxi_identity() {
+        let resources = Mem(HashMap::from([(
+            "assets/minecraft/lang/en_us.json".into(),
+            br#"{"game":"Minecraft","studio":"Mojang Studios","publisher":"Microsoft"}"#.to_vec(),
+        )]));
+        let language = Language::load(&[&resources], "en_us");
+        assert_eq!(language.get("game"), Some("Бокси"));
+        assert_eq!(language.get("studio"), Some("Бокси гейм студио"));
+        assert_eq!(language.get("publisher"), Some("Бокси гейм студио"));
     }
 
     #[test]

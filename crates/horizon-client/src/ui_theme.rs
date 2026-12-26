@@ -3042,7 +3042,7 @@ impl<'a> Ui<'a> {
         );
     }
 
-    /// Animated pixel-art sunset landscape ("Horizon" background) over `[x, y, w, h]` dp:
+    /// Animated pixel-art sunset landscape ("Бокси" background) over `[x, y, w, h]` dp:
     /// banded sky, twinkling stars, a softly bobbing sun, drifting clouds and three
     /// parallax mountain ranges with pines. Frozen when reduced motion is on.
     pub fn draw_horizon_sunset(&mut self, x: f32, y: f32, w: f32, h: f32) {
@@ -3520,7 +3520,7 @@ impl<'a> Ui<'a> {
                 cx,
                 title_y,
                 color::with_alpha(theme.text_primary, title_t),
-                "HORIZON",
+                "БОКСИ",
             );
             let sub_y = title_y + 32.0;
             self.text_centered(
@@ -3643,7 +3643,7 @@ fn wordmark(atlas: &HudAtlas, batch: &mut HudBatch) {
         accent,
     );
 
-    ui.text_centered(Face::SemiBold, size, cx, top, BOOT_TEXT, "Horizon");
+    ui.text_centered(Face::SemiBold, size, cx, top, BOOT_TEXT, "Бокси");
     let sub_y = top + size * 1.45 + small * 0.6;
     ui.text_centered(
         Face::Medium,
@@ -3778,7 +3778,7 @@ impl ThemePreset {
 
     pub fn subtitle(self) -> &'static str {
         match self {
-            Self::ObsidianViolet => "Signature Horizon dark violet",
+            Self::ObsidianViolet => "Signature Бокси dark violet",
             Self::CyberCyan => "Deep slate with electric cyan",
             Self::EmeraldForest => "Woodland moss with emerald mint",
             Self::CrimsonEmber => "Obsidian ruby with warm coral",
@@ -3853,7 +3853,7 @@ impl BackgroundMode {
         match self {
             Self::Solid => "Solid Color",
             Self::Gradient => "Multi-Stop Gradient",
-            Self::Horizon => "Horizon Sunset",
+            Self::Horizon => "Закат Бокси",
             Self::Nightly => "Nightly Sky",
             Self::Custom => "Custom GIF",
         }
@@ -4026,7 +4026,7 @@ pub fn lerp_color(c0: u32, c1: u32, t: f32) -> u32 {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ResolvedTheme {
     pub is_light: bool,
-    /// Animated "Horizon" sunset background is active.
+    /// Animated "Бокси" sunset background is active.
     pub is_horizon: bool,
     /// Animated "Nightly" night-sky background is active.
     pub is_nightly: bool,
@@ -4568,7 +4568,7 @@ mod tests {
         );
         assert!(((min + max) / 2.0 - batch.width / 2.0).abs() < 1.0);
 
-        let long = "[12:34:56] [Render thread/INFO]: Horizon: resources loaded in 1.0s; 1240 block states, 1500 items, 62 biomes; 8 worker threads".to_owned();
+        let long = "[12:34:56] [Render thread/INFO]: Бокси: resources loaded in 1.0s; 1240 block states, 1500 items, 62 biomes; 8 worker threads".to_owned();
         let mut batch = HudBatch::new([1280, 720]);
         draw_boot_log(&atlas, &mut batch, &[long]);
         let (min, max) = batch
