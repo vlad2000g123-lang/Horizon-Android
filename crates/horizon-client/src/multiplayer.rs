@@ -310,7 +310,7 @@ pub fn save_server_icon(saves: &Path, address: &str, png: &[u8]) {
 /// Horizon's official survival server: a name and an address like any entry. The address is
 /// `horizon_telemetry::server_status::OFFICIAL_ADDRESS`, the one place it is kept.
 pub const OFFICIAL_SERVER: (&str, &str) = (
-    "Horizon Official",
+    "Бокси Official",
     horizon_telemetry::server_status::OFFICIAL_ADDRESS,
 );
 /// Beside servers.dat once the official server was offered, so a player who
@@ -1470,7 +1470,7 @@ impl Screen {
             (Self::List { .. }, Some(42)) => {
                 *self = Self::Edit {
                     index: None,
-                    name: crate::lang::get_or("selectServer.defaultName", "Сервер «Название игры»"),
+                    name: crate::lang::get_or("selectServer.defaultName", "Сервер «Бокси»"),
                     address: String::new(),
                     focus: 1,
                     packs: None,
