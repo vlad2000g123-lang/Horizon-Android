@@ -9275,7 +9275,11 @@ impl Game<'_> {
             }
         }
         self.draw_mobile_container_panels(batch, ox, oy);
-        if self.container.is_none() && self.craft_size != 3 && !self.mount_active() {
+        if self.container.is_none()
+            && self.craft_size != 3
+            && !self.mount_active()
+            && !self.mobile_touch_container_layout()
+        {
             self.draw_inventory_player(batch, ox, oy);
         }
         if self.mobile_touch_inventory() {
