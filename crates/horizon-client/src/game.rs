@@ -8595,34 +8595,37 @@ impl Game<'_> {
         if !self.mobile_touch_container_layout() {
             return;
         }
-        let (mask_x, mask_y, mask_width) = self.mobile_container_left_mask();
         let panel_height = self.mobile_container_panel_height();
-        // Hide the vanilla inventory strip in the left-hand container menu;
-        // the player's inventory is presented in a separate, full-height pane.
-        let starts_after_container = self.chest_rows().is_some()
-            || self.container_block_is_shulker()
-            || matches!(self.container_kind(), Some(BlockEntity::Crafter(_)));
-        let panel_y = if starts_after_container {
-            mask_y
-        } else {
-            (mask_y - 16.0).max(0.0)
-        }
-        .clamp(0.0, panel_height);
-        let mask_x = ox + mask_x;
-        let mask_y = oy + panel_y;
-        let mask_height = (panel_height - panel_y).max(0.0);
         let atlas = &self.gui.atlas;
 
-        batch.fill(atlas, mask_x, mask_y, mask_width, mask_height, rgba(42, 44, 47, 248));
-        batch.fill(atlas, mask_x, mask_y, mask_width, 1.0, rgba(126, 130, 136, 255));
-        batch.fill(
-            atlas,
-            mask_x,
-            mask_y + mask_height - 1.0,
-            mask_width,
-            1.0,
-            rgba(12, 13, 15, 255),
-        );
+        // Chest and barrel backgrounds are cropped to their actual container
+        // rows in draw_inventory(). Do not recreate the removed player-inventory
+        // area as a second full-height panel on the left.
+        if self.chest_rows().is_none() {
+            let (mask_x, mask_y, mask_width) = self.mobile_container_left_mask();
+            let starts_after_container = self.container_block_is_shulker()
+                || matches!(self.container_kind(), Some(BlockEntity::Crafter(_)));
+            let panel_y = if starts_after_container {
+                mask_y
+            } else {
+                (mask_y - 16.0).max(0.0)
+            }
+            .clamp(0.0, panel_height);
+            let mask_x = ox + mask_x;
+            let mask_y = oy + panel_y;
+            let mask_height = (panel_height - panel_y).max(0.0);
+
+            batch.fill(atlas, mask_x, mask_y, mask_width, mask_height, rgba(42, 44, 47, 248));
+            batch.fill(atlas, mask_x, mask_y, mask_width, 1.0, rgba(126, 130, 136, 255));
+            batch.fill(
+                atlas,
+                mask_x,
+                mask_y + mask_height - 1.0,
+                mask_width,
+                1.0,
+                rgba(12, 13, 15, 255),
+            );
+        }
 
         // Bedrock-style side-by-side layout: container/menu controls on the
         // left, the complete 9x3 player inventory and hotbar on the right.
@@ -9185,7 +9188,26 @@ impl Game<'_> {
             {
                 Some(_) if self.draw_native_screen(batch, ox, oy) => {}
                 Some(BlockEntity::Chest(_)) if self.draw_machine_screen(batch, ox, oy) => {}
-                Some(BlockEntity::Chest(_)) => self.draw_chest_screen(batch, ox, oy),
+                Some(BlockEntity::Chest(_)) => {
+                    // A chest/barrel texture includes the vanilla player-inventory
+                    // strip below its container slots. On the mobile side-by-side
+                    // layout, crop that part instead of painting a translucent mask
+                    // over the old slots: the player's inventory is drawn on the right.
+                    let start = batch.vertices.len();
+                    self.draw_chest_screen(batch, ox, oy);
+                    if self.mobile_touch_container_layout() {
+                        let (_, clip_height, _) = self.mobile_container_left_mask();
+                        let (left_width, left_shift) = self.mobile_container_left_geometry();
+                        let clip_x = ox + left_shift;
+                        batch.clip_since(
+                            start,
+                            clip_x,
+                            oy,
+                            clip_x + left_width,
+                            oy + clip_height,
+                        );
+                    }
+                },
                 Some(BlockEntity::Furnace(f)) => {
                     let (tex, key, fallback) = match f.kind {
                         horizon_client::containers::FurnaceKind::Furnace => {
