@@ -375,6 +375,7 @@ pub enum Action {
     Connect {
         address: String,
         lan: bool,
+        name: String,
     },
     /// Create World's Data Packs screen on the new world's pack folder.
     DataPacks {
@@ -384,6 +385,7 @@ pub enum Action {
 }
 pub struct Title {
     pub mode: Mode,
+    player_name: String,
     /// Direct Connection's address, synchronized with `options.txt`'s `lastServer`.
     pub last_server: String,
     /// `skipMultiplayerWarning`, synchronized with `options.txt` the same way.
@@ -650,8 +652,10 @@ fn rolls_user_splash(text: &str, seed: u64, date: (u32, u32)) -> bool {
 impl Title {
     /// Names the player for the `<NAME> IS YOU` splash; `name` is only asked for when that splash was rolled.
     pub fn with_user(mut self, name: impl FnOnce() -> String) -> Self {
+        let name = name();
+        self.player_name = name.clone();
         if self.splash_you {
-            self.splash = Some(format!("{} IS YOU", name().to_uppercase()));
+            self.splash = Some(format!("{} IS YOU", name.to_uppercase()));
         }
         self
     }
@@ -674,6 +678,7 @@ impl Title {
         let now = std::time::Instant::now();
         Self {
             mode,
+            player_name: "Player00000".to_owned(),
             last_server: String::new(),
             skip_multiplayer_warning: false,
             saves,
@@ -3134,7 +3139,10 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             (Mode::Main, Some(4)) => {
                 // TitleScreen.init: SafetyScreen first, unless it was turned off.
                 self.mode = if self.skip_multiplayer_warning {
-                    Mode::Multiplayer(crate::multiplayer::Screen::list(&self.saves))
+                    Mode::Multiplayer(crate::multiplayer::Screen::list_with_name(
+                        &self.saves,
+                        &self.player_name,
+                    ))
                 } else {
                     Mode::MultiplayerWarning { check: false }
                 };
@@ -3145,7 +3153,10 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
                 if *check {
                     self.skip_multiplayer_warning = true;
                 }
-                self.mode = Mode::Multiplayer(crate::multiplayer::Screen::list(&self.saves));
+                self.mode = Mode::Multiplayer(crate::multiplayer::Screen::list_with_name(
+                    &self.saves,
+                    &self.player_name,
+                ));
                 Action::None
             }
             (Mode::MultiplayerWarning { .. }, Some(71)) => {
@@ -3158,7 +3169,15 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
                     Action::None
                 }
                 crate::multiplayer::Outcome::Connect { address, lan } => {
-                    Action::Connect { address, lan }
+                    if crate::offline_name::is_valid(&self.player_name) {
+                        Action::Connect {
+                            address,
+                            lan,
+                            name: self.player_name.clone(),
+                        }
+                    } else {
+                        Action::None
+                    }
                 }
                 crate::multiplayer::Outcome::None => Action::None,
             },
@@ -3648,6 +3667,11 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             }
             return (Action::None, false);
         }
+        if let Mode::Multiplayer(screen) = &self.mode
+            && let Some(name) = screen.profile_name()
+        {
+            self.player_name = name.to_owned();
+        }
         match &self.mode {
             Mode::Create { .. } => {
                 let action = self.create_action();
@@ -3656,7 +3680,15 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             }
             Mode::Multiplayer(screen) => match screen.confirm() {
                 crate::multiplayer::Outcome::Connect { address, lan } => {
-                    (Action::Connect { address, lan }, true)
+                    if crate::offline_name::is_valid(&self.player_name) {
+                        (Action::Connect {
+                            address,
+                            lan,
+                            name: self.player_name.clone(),
+                        }, true)
+                    } else {
+                        (Action::None, false)
+                    }
                 }
                 _ => (Action::None, false),
             },
@@ -3927,6 +3959,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             Mode::Select { .. } => self.search_focused = false,
             Mode::Edit { focused, .. } => *focused = false,
             Mode::Create { focus, .. } => *focus = 2,
+            Mode::Multiplayer(screen) => screen.blur_field(),
             _ => {}
         }
     }
@@ -3949,12 +3982,19 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
         y: f32,
         size: (f32, f32),
     ) -> crate::multiplayer::Outcome {
-        let Mode::Multiplayer(screen) = &mut self.mode else {
-            return crate::multiplayer::Outcome::None;
+        let (outcome, profile_name) = {
+            let Mode::Multiplayer(screen) = &mut self.mode else {
+                return crate::multiplayer::Outcome::None;
+            };
+            let profile_name = screen.profile_name().map(str::to_owned);
+            let outcome = screen.click(hit, x, y, size, &self.saves);
+            (outcome, profile_name)
         };
-        let outcome = screen.click(hit, x, y, size, &self.saves);
+        if let Some(profile_name) = profile_name {
+            self.player_name = profile_name;
+        }
         if hit == Some(41)
-            && let crate::multiplayer::Screen::Direct { address } = screen
+            && let Mode::Multiplayer(crate::multiplayer::Screen::Direct { address }) = &mut self.mode
         {
             address.clone_from(&self.last_server);
         }
@@ -4136,6 +4176,11 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
     pub fn escape(&mut self) {
         // GenericMessageScreen.shouldCloseOnEsc is false: the preparing
         // read takes no input, the player's options survive it.
+        if let Mode::Multiplayer(screen) = &self.mode
+            && let Some(name) = screen.profile_name()
+        {
+            self.player_name = name.to_owned();
+        }
         if self.preparing {
             return;
         }
@@ -4202,7 +4247,10 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
     pub fn refresh_servers(&mut self) {
         if let Mode::Multiplayer(screen @ crate::multiplayer::Screen::List { .. }) = &mut self.mode
         {
-            *screen = crate::multiplayer::Screen::list(&self.saves);
+            *screen = crate::multiplayer::Screen::list_with_name(
+                &self.saves,
+                &self.player_name,
+            );
         }
     }
 }
