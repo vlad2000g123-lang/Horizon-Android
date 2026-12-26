@@ -307,7 +307,7 @@ pub(super) enum Action {
     AddAccount,
     SignIn,
     ElySignIn,
-    Название компанииAccount,
+    MicrosoftAccount,
     OfflineAccount,
     SubmitEly,
     SavedAccounts,
@@ -5302,7 +5302,7 @@ impl Launcher {
                     Action::SettingsCat(SettingsCategory::Diagnostics),
                 ),
                 (
-                    Icon::Название компанииGrid,
+                    Icon::MicrosoftGrid,
                     "Accounts & Ely.by",
                     "Название компании, Ely.by & offline player profiles",
                     Action::SettingsCat(SettingsCategory::Account),
@@ -7129,7 +7129,7 @@ impl Launcher {
                         "Название компании / Xbox Live",
                         "Sign in with your official Название студии & Xbox Live account for online servers",
                         "Название компании Sign-In",
-                        Action::Название компанииAccount,
+                        Action::MicrosoftAccount,
                         true,
                     ),
                     (
@@ -7964,7 +7964,7 @@ impl Launcher {
                 self.login.ely = false;
                 self.login.visible = true;
             }
-            Some(Action::OfflineAccount | Action::Название компанииAccount) => {
+            Some(Action::OfflineAccount | Action::MicrosoftAccount) => {
                 self.login.providers = false;
                 self.login.offline = matches!(action, Some(Action::OfflineAccount));
                 self.login.ely = false;
