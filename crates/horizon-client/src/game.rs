@@ -8576,7 +8576,9 @@ impl Game<'_> {
             self.native_screen_width().unwrap_or(176.0)
         };
         let recipe_shift = if self.mobile_touch_inventory() {
-            0.0
+            // Reserve a strip for the recipe book without pushing the wide
+            // panel off a small landscape display.
+            self.recipe_book_shift(batch.width).min(24.0)
         } else {
             self.recipe_book_shift(batch.width)
         };
