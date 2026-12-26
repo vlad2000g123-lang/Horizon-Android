@@ -114,7 +114,7 @@ private val FpsPresets = listOf(
 )
 
 /**
- * Crisp Minecraft-native pixel font loader for Horizon Android.
+ * Crisp Minecraft-native pixel font loader for Бокси.
  * Prioritizes bundled Monocraft / Minecraft TTF assets before falling back
  * to PixelifySans and system monospace.
  */
