@@ -265,7 +265,7 @@ impl Wardrobe {
             _ => None,
         };
         if matches!(action, Some(CloudAction::Upload)) && selection.skin.is_none() {
-            self.note = "Выберите локальный скин перед загрузкой в профиль «Название компании».".into();
+            self.note = "Выберите локальный скин перед загрузкой в профиль «Бокси гейм студио».".into();
             return;
         }
         if matches!(action, Some(CloudAction::Cape(_))) && cape.is_none() {
@@ -487,7 +487,7 @@ impl Wardrobe {
                 self.camera.zoom(distance(point) / before);
             }
         } else {
-            // Horizontal & vertical drag matches user finger direction in both front and back views
+            // Боксиtal & vertical drag matches user finger direction in both front and back views
             self.camera.drag(point[0] - old[0], point[1] - old[1]);
         }
         self.fingers.insert(touch.id, point);
@@ -1122,7 +1122,7 @@ impl Wardrobe {
                         targets,
                         [lx, row, lw, 44.0],
                         if self.provider == Some(Provider::Microsoft) {
-                            "Загрузить выбранный скин в профиль «Название компании»"
+                            "Загрузить выбранный скин в профиль «Бокси гейм студио»"
                         } else {
                             "Manage Ely.by Cloud Skin on Website"
                         },
