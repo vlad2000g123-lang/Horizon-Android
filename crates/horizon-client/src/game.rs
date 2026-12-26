@@ -11932,6 +11932,11 @@ impl Game<'_> {
                     return Err("Ник должен содержать от 1 до 16 печатных ASCII-символов без пробелов.".into());
                 }
                 self.options.player_name = Some(name.clone());
+                if let Ok(dir) = std::env::current_dir()
+                    && let Err(error) = horizon_client::offline_name::save(&dir, &name)
+                {
+                    log::warn!("Could not persist the last multiplayer nickname: {error}");
+                }
                 self.connect_server_with_options(&address, &name, None, lan)?
             }
             Action::DataPacks { dir, selected } => {
