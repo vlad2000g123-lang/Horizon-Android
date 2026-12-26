@@ -22,6 +22,10 @@ use std::{
     sync::{Arc, Mutex, mpsc},
     time::{Duration, Instant},
 };
+
+// The simplified Android launcher always uses the manually entered offline nickname.
+const ANDROID_OFFLINE_LAUNCH: bool = true;
+
 use winit::{
     application::ApplicationHandler,
     event::{DeviceEvent, DeviceId, ElementState, MouseButton, TouchPhase, WindowEvent},
@@ -122,7 +126,7 @@ impl Launcher {
             if let Err(error) =
                 horizon_client::official_install::cleanup_completed_downloads(&cleanup_home)
             {
-                log::warn!("Could not clean completed Minecraft downloads: {error}");
+                log::warn!("Could not clean completed Название игры downloads: {error}");
             }
             if horizon_client::official_install::ready(&cleanup_home) {
                 let _ = horizon_client::android_resources::repair_structure_transforms(
@@ -179,6 +183,23 @@ impl Launcher {
         // First run: ensure independent MCPE and GoyControl storage directories exist,
         // and initialize MCPE Controls as the default active control system on fresh installs.
         let game_home = catalog.config.game_home(&home);
+        let _ = std::fs::create_dir_all(&game_home);
+        let saved_name_file = game_home.join(horizon_client::offline_name::FILE);
+        let saved_name = if saved_name_file.is_file() {
+            horizon_client::offline_name::load_or_create(&game_home)
+        } else if horizon_client::offline_name::is_valid(&catalog.config.name) {
+            let name = catalog.config.name.clone();
+            let _ = horizon_client::offline_name::save(&game_home, &name);
+            name
+        } else {
+            horizon_client::offline_name::load_or_create(&game_home)
+        };
+        if catalog.config.name != saved_name {
+            catalog.config.name = saved_name;
+            if let Err(error) = catalog.config.save(&home) {
+                log::warn!("Could not save the last player name: {error}");
+            }
+        }
         horizon_client::touch::Settings::ensure_system_storage(
             &game_home,
             horizon_client::touch::ControlStyle::Mcpe,
@@ -197,8 +218,8 @@ impl Launcher {
                 log::warn!("Cannot write the factory touch layout: {error}");
             }
         }
-        // Pre-warm Microsoft session in background at startup so pressing Play doesn't stall.
-        let prewarm_session_worker = if crate::account::Accounts::load().selected().is_some() {
+        // Pre-warm Название компании session in background at startup so pressing Play doesn't stall.
+        let prewarm_session_worker = if !ANDROID_OFFLINE_LAUNCH && crate::account::Accounts::load().selected().is_some() {
             let id = catalog.config.microsoft_client_id.clone();
             let game_home = catalog.config.game_home(&home);
             let wardrobe_home = home.join("wardrobe");
@@ -512,6 +533,12 @@ impl Launcher {
         if self.login.pending() {
             return Ok(());
         }
+        let game_home = self.catalog.config.game_home(&self.home);
+        if horizon_client::offline_name::is_valid(&self.catalog.config.name)
+            && let Err(error) = horizon_client::offline_name::save(&game_home, &self.catalog.config.name)
+        {
+            log::warn!("Could not persist the launcher player name: {error}");
+        }
         crate::diagnostics::heartbeat(
             "play_requested",
             || serde_json::json!({"renderer":self.catalog.config.renderer.label(),"resolution_percent":self.catalog.config.render_scale.percent()}),
@@ -527,9 +554,9 @@ impl Launcher {
             if !self.launching {
                 self.launching = true;
                 self.error = None;
-                self.catalog.status = "Launching Minecraft 26.3...".into();
+                self.catalog.status = "Launching Название игры 26.3...".into();
                 let game_home = self.catalog.config.game_home(&self.home);
-                if !self.session_ready && crate::account::Accounts::load().selected().is_some() {
+                if !ANDROID_OFFLINE_LAUNCH && !self.session_ready && crate::account::Accounts::load().selected().is_some() {
                     let id = self.catalog.config.microsoft_client_id.clone();
                     let wardrobe_home = self.home.join("wardrobe");
                     let (sender, receiver) = mpsc::channel();
@@ -598,7 +625,7 @@ impl Launcher {
             }
             self.catalog.config.keypad_controls = false;
             let game_home = self.catalog.config.game_home(&self.home);
-            if !self.session_ready && crate::account::Accounts::load().selected().is_some() {
+            if !ANDROID_OFFLINE_LAUNCH && !self.session_ready && crate::account::Accounts::load().selected().is_some() {
                 let id = self.catalog.config.microsoft_client_id.clone();
                 let wardrobe_home = self.home.join("wardrobe");
                 let (sender, receiver) = mpsc::channel();
@@ -632,7 +659,7 @@ impl Launcher {
             }
             self.session_ready = false;
             std::fs::create_dir_all(&game_home)?;
-            if crate::account::Accounts::load().selected().is_none() {
+            if ANDROID_OFFLINE_LAUNCH || crate::account::Accounts::load().selected().is_none() {
                 self.wardrobe
                     .prepare_game(&self.catalog.config.name, &game_home)?;
             }
@@ -672,9 +699,9 @@ impl Launcher {
                     .join(".local/horizon-client")
                     .join(horizon_core::VANILLA_VERSION),
                 game_home,
-                session_file: self.prepared_session.take(),
+                session_file: if ANDROID_OFFLINE_LAUNCH { None } else { self.prepared_session.take() },
                 offline_name: crate::catalog::truncate_player_name(&self.catalog.config.name),
-                server: self.catalog.config.server.clone(),
+                server: if ANDROID_OFFLINE_LAUNCH { String::new() } else { self.catalog.config.server.clone() },
                 control_socket: (!crate::PUBLIC_BUILD).then(|| self.home.join("control.json")),
                 extra_arguments,
                 open_gl: self.catalog.config.renderer == crate::catalog::RendererMode::OpenGl,
@@ -913,6 +940,13 @@ impl ApplicationHandler for Launcher {
         if let Err(error) = self.controller_frame(events) {
             self.fail(error);
         }
+        if self.worker.is_some() {
+            let progress = *self.install.lock().unwrap_or_else(|e| e.into_inner());
+            self.install_transfer.observe(
+                progress.done as f64 / 1_048_576.0,
+                self.install_paused.load(std::sync::atomic::Ordering::Relaxed),
+            );
+        }
         if let (Some(window), Some(renderer)) = (&self.window, &mut self.renderer)
             && let Err(error) = crate::display::apply(window, renderer)
         {
@@ -924,7 +958,7 @@ impl ApplicationHandler for Launcher {
             if let Err(error) = result {
                 let message = error.to_string();
                 if message.contains("Dns Failed") || message.contains("lookup address") {
-                    self.fail("Minecraft download interrupted: DNS could not resolve the download host. Check your connection, VPN or Private DNS, then retry Download. Completed files are kept.");
+                    self.fail("Название игры download interrupted: DNS could not resolve the download host. Check your connection, VPN or Private DNS, then retry Download. Completed files are kept.");
                 } else {
                     self.fail(error);
                 }

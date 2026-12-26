@@ -265,7 +265,7 @@ impl Wardrobe {
             _ => None,
         };
         if matches!(action, Some(CloudAction::Upload)) && selection.skin.is_none() {
-            self.note = "Select a local skin before uploading to your Microsoft profile.".into();
+            self.note = "Выберите локальный скин перед загрузкой в профиль «Название компании».".into();
             return;
         }
         if matches!(action, Some(CloudAction::Cape(_))) && cape.is_none() {
@@ -1122,7 +1122,7 @@ impl Wardrobe {
                         targets,
                         [lx, row, lw, 44.0],
                         if self.provider == Some(Provider::Microsoft) {
-                            "Upload Selected Skin to Microsoft Profile"
+                            "Загрузить выбранный скин в профиль «Название компании»"
                         } else {
                             "Manage Ely.by Cloud Skin on Website"
                         },

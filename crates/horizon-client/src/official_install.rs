@@ -1,4 +1,4 @@
-//! Native resource installation from Mojang HTTPS endpoints. No Java or LAN server.
+//! Native resource installation from Название студии HTTPS endpoints. No Java or LAN server.
 use crate::Result;
 use serde_json::Value;
 use sha1::{Digest, Sha1};
@@ -122,7 +122,7 @@ fn official_url(text: &str) -> Result<()> {
             )
         )
     {
-        return Err("Download URL is not an official Mojang HTTPS endpoint".into());
+        return Err("Download URL is not an official Название студии HTTPS endpoint".into());
     }
     Ok(())
 }
@@ -203,22 +203,30 @@ impl Download {
             || !file.sha1.bytes().all(|c| c.is_ascii_hexdigit())
             || file.size > 1024 * 1024 * 1024
         {
-            return Err("Invalid Mojang download metadata".into());
+            return Err("Invalid Название студии download metadata".into());
         }
         Ok(file)
     }
     fn get(&self) -> Result<()> {
+        self.get_with_progress(|_| {})
+    }
+
+    /// Download in bounded chunks and report bytes as they arrive, not only
+    /// after a whole asset has finished. The callback receives bytes for this
+    /// file and is reset to zero whenever a retry starts.
+    fn get_with_progress(&self, progress: impl Fn(u64)) -> Result<()> {
         // Keep the opened inode while checking it: Android may unlink cache
         // entries between metadata, checksum validation and preparation.
         match fs::File::open(&self.path) {
             Ok(file) if file.metadata()?.len() == self.size && hash(&file)? == self.sha1 => {
+                progress(self.size);
                 return Ok(());
             }
             Ok(_) => {}
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
             Err(error) => {
                 return Err(format!(
-                    "Could not read cached Minecraft file {}: {error}",
+                    "Could not read cached Название игры file {}: {error}",
                     self.path.display()
                 )
                 .into());
@@ -226,6 +234,7 @@ impl Download {
         }
         let partial = self.path.with_extension("partial");
         for attempt in 0..3 {
+            progress(0);
             let result = (|| -> Result<()> {
                 // Recreate on every retry, not only before the first attempt.
                 fs::create_dir_all(self.path.parent().ok_or("Missing download directory")?)?;
@@ -235,23 +244,35 @@ impl Download {
                     .into_reader()
                     .take(self.size + 1);
                 let mut output = fs::File::create(&partial)?;
-                let count = std::io::copy(&mut input, &mut output)?;
+                let mut buffer = [0u8; 256 * 1024];
+                let mut count = 0u64;
+                loop {
+                    let read = input.read(&mut buffer)?;
+                    if read == 0 {
+                        break;
+                    }
+                    output.write_all(&buffer[..read])?;
+                    count = count.saturating_add(read as u64);
+                    progress(count.min(self.size));
+                }
                 output.flush()?;
                 drop(output);
                 if count != self.size || hash(fs::File::open(&partial)?)? != self.sha1 {
-                    return Err("Mojang file checksum or size mismatch".into());
+                    return Err("Название студии file checksum or size mismatch".into());
                 }
                 fs::rename(&partial, &self.path)?;
+                progress(self.size);
                 Ok(())
             })();
             if result.is_ok() {
                 return result;
             }
+            progress(0);
             let _ = fs::remove_file(&partial);
             if attempt == 2 {
                 return result.map_err(|error| {
                     format!(
-                        "Could not download Minecraft file {}: {error}",
+                        "Could not download Название игры file {}: {error}",
                         self.path.display()
                     )
                     .into()
@@ -300,7 +321,7 @@ impl InstallStage {
     ];
     pub fn label(self) -> &'static str {
         match self {
-            Self::Metadata => "Checking Minecraft version",
+            Self::Metadata => "Checking Название игры version",
             Self::Download => "Downloading game resources and sound",
             Self::Extract => "Unpacking verified files",
             Self::WorldData => "Preparing worlds and registries",
@@ -335,7 +356,7 @@ fn validate_manifest(bytes: &[u8], checksum: &str, version: &str, pins: &Value) 
             pinned.is_none() || manifest["downloads"][side]["sha1"].as_str() != pinned
         })
     {
-        return Err("Minecraft game files differ from this engine's pinned version".into());
+        return Err("Название игры game files differ from this engine's pinned version".into());
     }
     Ok(manifest)
 }
@@ -362,11 +383,11 @@ pub fn install_with_progress(home: &Path, progress: impl Fn(InstallProgress) + S
     let entry = catalog["versions"]
         .as_array()
         .and_then(|vs| vs.iter().find(|v| v["id"] == version))
-        .ok_or("Pinned Minecraft version is not listed by Mojang")?;
+        .ok_or("Pinned Название игры version is not listed by Название студии")?;
     let checksum = entry["sha1"]
         .as_str()
         .ok_or("Missing version metadata hash")?;
-    // Mojang may reissue metadata while Minecraft 26.3's game jars are unchanged.
+    // Название студии may reissue metadata while Название игры 26.3's game jars are unchanged.
     // The downloaded JSON is still verified against the catalogue's SHA-1,
     // and the actual client/server jar hashes remain engine-pinned.
     let manifest_url = entry["url"]
@@ -404,7 +425,7 @@ pub fn install_with_progress(home: &Path, progress: impl Fn(InstallProgress) + S
     }
     let total: u64 = files.iter().map(|f| f.size).sum();
     log::info!(
-        "Minecraft {version}: downloading {} files directly from Mojang ({} MiB)",
+        "Название игры {version}: downloading {} files directly from Название студии ({} MiB)",
         files.len(),
         total / 1048576
     );
@@ -421,15 +442,22 @@ pub fn install_with_progress(home: &Path, progress: impl Fn(InstallProgress) + S
                     }
                     let i = next.fetch_add(1, Ordering::Relaxed);
                     let Some(file) = files.get(i) else { break };
-                    if let Err(e) = file.get() {
+                    let reported = AtomicU64::new(0);
+                    let result = file.get_with_progress(|file_done| {
+                        let previous = reported.swap(file_done, Ordering::Relaxed);
+                        let aggregate = if file_done >= previous {
+                            done.fetch_add(file_done - previous, Ordering::Relaxed)
+                                + (file_done - previous)
+                        } else {
+                            done.fetch_sub(previous - file_done, Ordering::Relaxed)
+                                .saturating_sub(previous - file_done)
+                        };
+                        report(InstallStage::Download, aggregate, total);
+                    });
+                    if let Err(e) = result {
                         *error.lock().unwrap() = Some(e.to_string());
                         break;
                     }
-                    report(
-                        InstallStage::Download,
-                        done.fetch_add(file.size, Ordering::Relaxed) + file.size,
-                        total,
-                    );
                 }
             });
         }
@@ -474,7 +502,7 @@ pub fn install_with_progress(home: &Path, progress: impl Fn(InstallProgress) + S
             // Hold the verified source open throughout the copy, even if its
             // disposable cache directory is reclaimed in the meantime.
             std::io::copy(&mut input.open()?, &mut fs::File::create(&path)?)
-                .map_err(|error| format!("Could not prepare Minecraft asset {name}: {error}"))?;
+                .map_err(|error| format!("Could not prepare Название игры asset {name}: {error}"))?;
         }
         crate::resource_install::extract(&home.join("engine-data.zip"), &stage)?;
         report(InstallStage::WorldData, 0, 0);
@@ -510,7 +538,7 @@ pub fn install_with_progress(home: &Path, progress: impl Fn(InstallProgress) + S
             if backup.exists() {
                 let _ = fs::rename(&backup, &destination);
             }
-            return Err(format!("Could not activate prepared Minecraft resources: {error}").into());
+            return Err(format!("Could not activate prepared Название игры resources: {error}").into());
         }
         if backup.exists() {
             let _ = fs::remove_dir_all(&backup);
@@ -529,7 +557,7 @@ pub fn install_with_progress(home: &Path, progress: impl Fn(InstallProgress) + S
         // The installation guard is still held here; do not lock it again.
         // Resources were committed successfully; failed housekeeping must not
         // turn a working installation into a reported installation failure.
-        log::warn!("Could not clean completed Minecraft downloads: {error}");
+        log::warn!("Could not clean completed Название игры downloads: {error}");
     }
     result
 }

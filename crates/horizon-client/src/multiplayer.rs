@@ -17,6 +17,7 @@ use std::{
 const SERVER_NAME: crate::clipboard::FieldId = ("server.name", 0);
 const SERVER_ADDRESS: crate::clipboard::FieldId = ("server.address", 0);
 const SERVER_DIRECT: crate::clipboard::FieldId = ("server.direct", 0);
+const PLAYER_NAME: crate::clipboard::FieldId = ("multiplayer.player-name", 0);
 const FRIEND_CODE: crate::clipboard::FieldId = ("friend.code", 0);
 const FRIEND_RELAY: crate::clipboard::FieldId = ("friend.relay", 0);
 
@@ -97,6 +98,8 @@ pub enum Screen {
         /// Worlds announced on the local network, listed after the servers.
         lan: Scanner,
         scroll: crate::ui::Scroll,
+        player_name: String,
+        name_focused: bool,
     },
     /// Add (index None) or edit a server entry.
     Edit {
@@ -407,8 +410,8 @@ fn pack_setting_label(packs: Option<bool>) -> String {
         .replacen("%s", &crate::lang::get_or(key, fallback), 1)
 }
 
-/// JoinMultiplayerScreen's `HeaderAndFooterLayout(33, 60)`.
-const HEADER: f32 = 33.0;
+/// A two-row mobile header with an editable multiplayer profile name.
+const HEADER: f32 = 60.0;
 const FOOTER: f32 = 60.0;
 /// ServerSelectionList: rows 305 wide and 36 high.
 const ROW_WIDTH: f32 = 305.0;
@@ -608,6 +611,13 @@ impl Screen {
     }
 
     pub fn list(saves: &Path) -> Self {
+        let player_name = saves
+            .parent()
+            .map(crate::offline_name::load_or_create)
+            .unwrap_or_else(|| "Player00000".to_owned());
+        Self::list_with_name(saves, &player_name)
+    }
+    pub fn list_with_name(saves: &Path, player_name: &str) -> Self {
         let servers = servers::load(&servers_file(saves));
         let pings: Pings = Arc::default();
         let icons: Icons = Arc::default();
@@ -619,6 +629,30 @@ impl Screen {
             icons,
             lan: Scanner::start(),
             scroll: crate::ui::Scroll::default(),
+            player_name: player_name.to_owned(),
+            name_focused: false,
+        }
+    }
+    pub fn profile_name(&self) -> Option<&str> {
+        match self {
+            Self::List { player_name, .. } => Some(player_name),
+            Self::ConfirmDelete { list, .. } => list.profile_name(),
+            _ => None,
+        }
+    }
+    pub fn blur_field(&mut self) {
+        if let Self::List { name_focused, .. } = self {
+            *name_focused = false;
+        }
+    }
+    pub fn set_profile_name(&mut self, name: &str) {
+        match self {
+            Self::List { player_name, .. } => {
+                player_name.clear();
+                player_name.push_str(name);
+            }
+            Self::ConfirmDelete { list, .. } => list.set_profile_name(name),
+            _ => {}
         }
     }
     pub fn buttons(&self, w: f32, h: f32) -> Vec<ButtonSpec> {
@@ -630,7 +664,7 @@ impl Screen {
             // centred in the 60-pixel footer. Join needs a server or LAN game
             // selected (onSelectedChange), Edit and Delete a saved server.
             Self::List {
-                servers, selected, ..
+                servers, selected, player_name, ..
             } => {
                 let (w, h) = (w.ceil(), h.ceil());
                 let x = ((w - 308.0) / 2.0).floor();
@@ -642,7 +676,7 @@ impl Screen {
                         h - 52.0,
                         100.0,
                         &label("selectServer.select", "Join Server"),
-                        selected.is_some(),
+                        selected.is_some() && crate::offline_name::is_valid(player_name),
                         40,
                     ),
                     b(
@@ -970,19 +1004,25 @@ impl Screen {
                 icons,
                 lan,
                 scroll,
+                player_name,
+                name_focused,
             } => {
                 let (w, h) = (w.ceil(), h.ceil());
                 let title = crate::lang::get_or("multiplayer.title", "Play Multiplayer");
-                // The header's StringWidget, centred in its 33 pixels.
                 let tw = HudBatch::text_width(atlas, &title);
                 let tx = ((w - tw.ceil()) / 2.0).floor();
-                batch.text(
+                batch.text(atlas, &title, tx, 2.0, u32::MAX, true);
+                Self::field(
                     atlas,
-                    &title,
-                    tx,
-                    ((HEADER - 9.0) / 2.0).floor(),
-                    u32::MAX,
-                    true,
+                    batch,
+                    caret,
+                    focused_at,
+                    "Ник в сети (1–16 символов без пробелов)",
+                    player_name,
+                    PLAYER_NAME,
+                    16,
+                    (17.0, 29.0),
+                    *name_focused,
                 );
                 let games = lan.games();
                 let (top, bottom, left) = list_area(w, h);
@@ -1393,11 +1433,13 @@ impl Screen {
                     servers,
                     selected,
                     lan,
+                    player_name,
                     ..
                 },
                 Some(40),
             ) => {
-                if let Some((address, lan)) = selected.and_then(|i| entry_address(servers, lan, i))
+                if crate::offline_name::is_valid(player_name)
+                    && let Some((address, lan)) = selected.and_then(|i| entry_address(servers, lan, i))
                 {
                     return Outcome::Connect { address, lan };
                 }
@@ -1411,7 +1453,7 @@ impl Screen {
             (Self::List { .. }, Some(42)) => {
                 *self = Self::Edit {
                     index: None,
-                    name: crate::lang::get_or("selectServer.defaultName", "Minecraft Server"),
+                    name: crate::lang::get_or("selectServer.defaultName", "Сервер «Название игры»"),
                     address: String::new(),
                     focus: 1,
                     packs: None,
@@ -1489,11 +1531,19 @@ impl Screen {
                     selected,
                     lan,
                     scroll,
+                    player_name,
+                    name_focused,
                     ..
                 },
                 None,
             ) => {
                 let (w, h) = (w.ceil(), h.ceil());
+                let name_x = (w / 2.0).floor() - 100.0;
+                if crate::ui::hovered((x, y), name_x, 29.0, 200.0, 20.0) {
+                    *name_focused = true;
+                    return Outcome::None;
+                }
+                *name_focused = false;
                 let games = lan.games().len();
                 let (top, bottom, left) = list_area(w, h);
                 let content = content_height(servers.len(), games);
@@ -1509,10 +1559,13 @@ impl Screen {
                     let (rx, ry) = ((x - left - 2.0).floor(), (y - row_top - 2.0).floor());
                     if over_right_half(rx, ry) {
                         *selected = Some(k);
-                        return Outcome::Connect {
-                            address: servers[k].ip.clone(),
-                            lan: false,
-                        };
+                        if crate::offline_name::is_valid(player_name) {
+                            return Outcome::Connect {
+                                address: servers[k].ip.clone(),
+                                lan: false,
+                            };
+                        }
+                        return Outcome::None;
                     }
                     let to = if k > 0 && over_top_left(rx, ry) {
                         Some(k - 1)
@@ -1543,7 +1596,10 @@ impl Screen {
                     && let Some((address, lan)) = entry_address(servers, lan, index)
                 {
                     if *selected == Some(index) {
-                        return Outcome::Connect { address, lan };
+                        if crate::offline_name::is_valid(player_name) {
+                            return Outcome::Connect { address, lan };
+                        }
+                        return Outcome::None;
                     }
                     *selected = Some(index);
                 }
@@ -1666,6 +1722,7 @@ impl Screen {
     /// (`ManageServerScreen`), direct address at 116, friend fields at 64 and 105.
     pub fn focused_box(&self, (w, _h): (f32, f32)) -> Option<[f32; 4]> {
         let y = match self {
+            Self::List { name_focused: true, .. } => 29.0,
             Self::Edit { focus: 0, .. } => 66.0,
             Self::Edit { .. } => 106.0,
             Self::Direct { .. } => 116.0,
@@ -1677,6 +1734,7 @@ impl Screen {
     }
     fn focused_field(&mut self) -> Option<&mut String> {
         match self {
+            Self::List { player_name, name_focused: true, .. } => Some(player_name),
             Self::Edit {
                 name,
                 address,
@@ -1749,6 +1807,7 @@ impl Screen {
     /// The focused text field, its id and maximum length (copy and paste).
     pub fn focused_text(&mut self) -> Option<(crate::clipboard::FieldId, &mut String, usize)> {
         let id = match self {
+            Self::List { name_focused: true, .. } => PLAYER_NAME,
             Self::Edit { focus: 0, .. } => SERVER_NAME,
             Self::Edit { .. } => SERVER_ADDRESS,
             Self::Direct { .. } => SERVER_DIRECT,
@@ -1761,15 +1820,17 @@ impl Screen {
     }
     /// Invite codes with IPv6 and a relay run past a server address's 128.
     fn max_length(&self) -> usize {
-        if matches!(self, Self::Friend { .. }) {
-            256
-        } else {
-            128
+        match self {
+            Self::List { name_focused: true, .. } => 16,
+            Self::Friend { .. } => 256,
+            _ => 128,
         }
     }
     pub fn tab(&mut self) {
-        if let Self::Edit { focus, .. } | Self::Friend { focus, .. } = self {
-            *focus = (*focus + 1) % 2;
+        match self {
+            Self::List { name_focused, .. } => *name_focused = true,
+            Self::Edit { focus, .. } | Self::Friend { focus, .. } => *focus = (*focus + 1) % 2,
+            _ => {}
         }
     }
     /// Escape: back to the list, or out of it (true).
@@ -1836,6 +1897,33 @@ mod tests {
     use super::*;
 
     #[test]
+    fn multiplayer_profile_name_is_editable_validated_and_preserved() {
+        let dir = std::env::temp_dir().join(format!("horizon-mp-profile-{}", std::process::id()));
+        let saves = dir.join("saves");
+        std::fs::create_dir_all(&saves).unwrap();
+        let size = (427.0, 240.0);
+        let mut screen = Screen::list_with_name(&saves, "Alex_2");
+        assert_eq!(screen.profile_name(), Some("Alex_2"));
+        let x = 427.0 / 2.0;
+        screen.click(None, x, 34.0, size, &saves);
+        assert_eq!(screen.focused_box(size), Some([113.0, 29.0, 200.0, 20.0]));
+        let (id, field, max) = screen.focused_text().expect("profile input is focused");
+        assert_eq!(id, PLAYER_NAME);
+        assert_eq!(max, 16);
+        field.clear();
+        field.push_str("New_Player");
+        assert_eq!(screen.profile_name(), Some("New_Player"));
+        assert!(crate::offline_name::is_valid(screen.profile_name().unwrap()));
+        screen.blur_field();
+        assert_eq!(screen.focused_text().map(|(id, _, _)| id), None);
+        let mut returned = Screen::list(&saves);
+        returned.set_profile_name(screen.profile_name().unwrap());
+        assert_eq!(returned.profile_name(), Some("New_Player"));
+        assert!(!crate::offline_name::is_valid("not valid name"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn only_discovered_entries_get_lan_authentication() {
         let address = "127.0.0.1:25565";
         let mut screen = Screen::List {
@@ -1848,6 +1936,8 @@ mod tests {
                 address: address.into(),
             }]),
             scroll: Default::default(),
+            player_name: "Alex_2".into(),
+            name_focused: false,
         };
         for (index, expected_lan) in [(0, false), (1, true)] {
             if let Screen::List { selected, .. } = &mut screen {
@@ -1900,9 +1990,9 @@ mod tests {
         let hover = |pings: &HashMap<String, Ping>, scroll, cursor| {
             ping_tooltip(&servers, pings, size, scroll, cursor).map(|t| t.plain())
         };
-        // The first bar is at (349, 37), with a 10 by 8 hit area.
+        // The first bar is at (349, 64), with a 10 by 8 hit area.
         assert_eq!(
-            hover(&pings, 0.0, (349.0, 37.0)).as_deref(),
+            hover(&pings, 0.0, (349.0, 64.0)).as_deref(),
             Some("Pinging...")
         );
         pings.insert(
@@ -1915,34 +2005,34 @@ mod tests {
                 version: String::new(),
             },
         );
-        assert_eq!(hover(&pings, 0.0, (358.9, 44.9)).as_deref(), Some("42 ms"));
+        assert_eq!(hover(&pings, 0.0, (358.9, 71.9)).as_deref(), Some("42 ms"));
         pings.insert("server1".into(), Ping::Pinging);
         for cursor in [
-            (348.9, 37.0),
-            (359.0, 37.0),
-            (349.0, 36.9),
-            (349.0, 45.0),
-            (100.0, 40.0),
-            (349.0, 32.0),
+            (348.9, 64.0),
+            (359.0, 64.0),
+            (349.0, 63.9),
+            (349.0, 72.0),
+            (100.0, 67.0),
+            (349.0, 59.0),
             (349.0, 181.0),
         ] {
             assert!(hover(&pings, 0.0, cursor).is_none(), "{cursor:?}");
         }
         // Scrolling moves the next row's bars into the same location.
         assert_eq!(
-            hover(&pings, 36.0, (349.0, 37.0)).as_deref(),
+            hover(&pings, 36.0, (349.0, 64.0)).as_deref(),
             Some("Pinging...")
         );
-        assert_eq!(hover(&pings, 5.0, (349.0, 34.0)).as_deref(), Some("42 ms"));
-        assert!(hover(&pings, 36.0, (349.0, 33.0)).is_none());
+        assert_eq!(hover(&pings, 5.0, (349.0, 61.0)).as_deref(), Some("42 ms"));
+        assert!(hover(&pings, 36.0, (349.0, 60.0)).is_none());
         assert!(hover(&pings, 0.0, (349.0, 179.0)).is_none());
-        assert!(hover(&pings, 216.0, (349.0, 37.0)).is_none()); // LAN header
+        assert!(hover(&pings, 216.0, (349.0, 64.0)).is_none()); // LAN header
         pings.insert(
             "server0".into(),
             Ping::Failed("private connection error".into()),
         );
         assert_eq!(
-            hover(&pings, 0.0, (349.0, 37.0)).as_deref(),
+            hover(&pings, 0.0, (349.0, 64.0)).as_deref(),
             Some("(no connection)")
         );
     }
@@ -2004,7 +2094,7 @@ mod tests {
             player_list_tooltip(&servers, pings, size, 0.0, cursor, |_| 20.0)
                 .map(|l| l.iter().map(Text::plain).collect::<Vec<_>>())
         };
-        assert!(hover(&pings, (324.0, 37.0)).is_none());
+        assert!(hover(&pings, (324.0, 64.0)).is_none());
         let ok = |player_list| Ping::Ok {
             motd: Text::empty(),
             players: Some((0, 500)),
@@ -2013,21 +2103,21 @@ mod tests {
             version: String::new(),
         };
         pings.insert("server0".into(), ok(vec![Text::literal("Lobby")]));
-        // The 20-wide count ends 5 pixels left of the bars at (349, 37).
-        for cursor in [(324.0, 37.0), (343.9, 44.9)] {
+        // The 20-wide count ends 5 pixels left of the bars at (349, 64).
+        for cursor in [(324.0, 64.0), (343.9, 71.9)] {
             assert_eq!(hover(&pings, cursor), Some(vec!["Lobby".to_owned()]));
         }
         for cursor in [
-            (323.9, 37.0),
-            (344.0, 37.0),
-            (324.0, 36.9),
-            (324.0, 45.0),
-            (349.0, 37.0),
+            (323.9, 64.0),
+            (344.0, 64.0),
+            (324.0, 63.9),
+            (324.0, 72.0),
+            (349.0, 64.0),
         ] {
             assert!(hover(&pings, cursor).is_none(), "{cursor:?}");
         }
         pings.insert("server0".into(), ok(Vec::new()));
-        assert!(hover(&pings, (324.0, 37.0)).is_none());
+        assert!(hover(&pings, (324.0, 64.0)).is_none());
     }
 
     #[test]
@@ -2044,18 +2134,18 @@ mod tests {
 
     #[test]
     fn rows_sit_two_pixels_under_the_header_and_scroll_with_the_list() {
-        // 427x240 GUI: the list spans 33..180, rows 305 wide from x 61.
+        // 427x240 GUI: the mobile header ends at 60, rows 305 wide from x 61.
         let size = (427.0, 240.0);
-        assert_eq!(list_area(size.0, size.1), (33.0, 180.0, 61.0));
-        assert_eq!(row_at(3, 0, (100.0, 35.0), size, 0.0), Some(Row::Server(0)));
-        assert_eq!(row_at(3, 0, (100.0, 70.9), size, 0.0), Some(Row::Server(0)));
-        assert_eq!(row_at(3, 0, (100.0, 71.0), size, 0.0), Some(Row::Server(1)));
+        assert_eq!(list_area(size.0, size.1), (60.0, 180.0, 61.0));
+        assert_eq!(row_at(3, 0, (100.0, 62.0), size, 0.0), Some(Row::Server(0)));
+        assert_eq!(row_at(3, 0, (100.0, 97.9), size, 0.0), Some(Row::Server(0)));
+        assert_eq!(row_at(3, 0, (100.0, 98.0), size, 0.0), Some(Row::Server(1)));
         assert_eq!(
-            row_at(3, 0, (100.0, 35.0), size, 36.0),
+            row_at(3, 0, (100.0, 62.0), size, 36.0),
             Some(Row::Server(1))
         );
         assert_eq!(
-            row_at(3, 0, (100.0, 143.0), size, 0.0),
+            row_at(3, 0, (100.0, 170.0), size, 0.0),
             Some(Row::LanHeader)
         );
         assert_eq!(row_at(3, 0, (60.0, 40.0), size, 0.0), None);
@@ -2227,7 +2317,7 @@ mod tests {
             _ => unreachable!(),
         };
         // 427x240: rows start at x 61, the first icon at (63, 37).
-        let (ix, iy) = (63.0, 37.0);
+        let (ix, iy) = (63.0, 64.0);
         // The first server has no up arrow: its top-left quarter selects it.
         assert!(matches!(
             screen.click(None, ix + 4.0, iy + 4.0, size, &saves),

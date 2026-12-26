@@ -375,6 +375,7 @@ pub enum Action {
     Connect {
         address: String,
         lan: bool,
+        name: String,
     },
     /// Create World's Data Packs screen on the new world's pack folder.
     DataPacks {
@@ -384,6 +385,7 @@ pub enum Action {
 }
 pub struct Title {
     pub mode: Mode,
+    player_name: String,
     /// Direct Connection's address, synchronized with `options.txt`'s `lastServer`.
     pub last_server: String,
     /// `skipMultiplayerWarning`, synchronized with `options.txt` the same way.
@@ -403,7 +405,7 @@ pub struct Title {
     warning_check: Cell<[f32; 4]>,
     /// The bottom notice's `PlainTextButton` as last drawn: x, y, width, height.
     credits_button: Cell<[f32; 4]>,
-    /// `Minecraft.allowsMultiplayer()` once the account's attributes are known.
+    /// `Название игры.allowsMultiplayer()` once the account's attributes are known.
     pub allows_multiplayer: bool,
     /// The ban screens `Gui.addInitialScreens` queued, shown once the title is up.
     ban_queue: std::collections::VecDeque<crate::ban_notice::Notice>,
@@ -530,7 +532,7 @@ fn world_info(world: &WorldEntry) -> crate::text::Text {
         return crate::text::Text::colored(
             lang::get_or(
                 "selectWorld.locked",
-                "Locked by another running instance of Minecraft.",
+                "Locked by another running instance of Название игры.",
             ),
             0xFF5555,
         );
@@ -648,10 +650,12 @@ fn rolls_user_splash(text: &str, seed: u64, date: (u32, u32)) -> bool {
 }
 
 impl Title {
-    /// Names the player for the `<NAME> IS YOU` splash; `name` is only asked for when that splash was rolled.
+    /// Stores the current offline profile name and uses it for the optional splash text.
     pub fn with_user(mut self, name: impl FnOnce() -> String) -> Self {
+        let name = name();
+        self.player_name = name.clone();
         if self.splash_you {
-            self.splash = Some(format!("{} IS YOU", name().to_uppercase()));
+            self.splash = Some(format!("{} IS YOU", name.to_uppercase()));
         }
         self
     }
@@ -674,6 +678,7 @@ impl Title {
         let now = std::time::Instant::now();
         Self {
             mode,
+            player_name: "Player00000".to_owned(),
             last_server: String::new(),
             skip_multiplayer_warning: false,
             saves,
@@ -1572,76 +1577,15 @@ impl Title {
         match &self.mode {
             Mode::Main => {
                 let cx = (w / 2.0).floor();
-                let y = (h / 4.0).floor() + 48.0;
-                let mut buttons = vec![
-                    b(
-                        cx - 100.0,
-                        y,
-                        200.0,
-                        &lang::get_or("menu.singleplayer", "Singleplayer"),
-                        true,
-                        1,
-                    ),
-                    b(
-                        cx - 100.0,
-                        y + 24.0,
-                        200.0,
-                        &lang::get_or("menu.multiplayer", "Multiplayer"),
-                        self.allows_multiplayer,
-                        4,
-                    ),
-                    b(
-                        cx - 100.0,
-                        y + 48.0,
-                        200.0,
-                        &lang::get_or("menu.online", "Minecraft Realms"),
-                        false,
-                        0,
-                    ),
-                    b(
-                        cx - 100.0,
-                        y + 96.0,
-                        98.0,
-                        &lang::get_or("menu.options", "Options..."),
-                        true,
-                        3,
-                    ),
-                    b(
-                        cx + 2.0,
-                        y + 96.0,
-                        98.0,
-                        &lang::get_or("menu.quit", "Quit Game"),
-                        true,
-                        2,
-                    ),
-                ];
-                // CommonButtons' icon buttons; Horizon's Join a Friend (an
-                // invite code) sits behind vanilla's Friends button.
-                for (i, (key, plain, id, icon)) in [
-                    ("gui.friends.open", "Friends", 5, "friends/friends"),
-                    ("options.language", "Language...", 6, "icon/language"),
-                    (
-                        "options.accessibility",
-                        "Accessibility Settings...",
-                        7,
-                        "icon/accessibility",
-                    ),
-                ]
-                .into_iter()
-                .enumerate()
-                {
-                    let mut button = b(
-                        cx - 34.0 + i as f32 * 24.0,
-                        y + 72.0,
-                        20.0,
-                        &lang::get_or(key, plain),
-                        true,
-                        id,
-                    );
-                    button.icon = Some((icon, 15.0));
-                    buttons.push(button);
-                }
-                buttons
+                let y = (h / 2.0 - 10.0).max(24.0);
+                vec![b(
+                    cx - 110.0,
+                    y,
+                    220.0,
+                    &lang::get_or("menu.multiplayer", "Multiplayer"),
+                    self.allows_multiplayer,
+                    4,
+                )]
             }
             Mode::Select { worlds, selected } => {
                 let world = selected.and_then(|i| worlds.get(i));
@@ -2116,7 +2060,7 @@ Running out of disk space while in game can lead to your world being damaged.",
                 "accessibility_onboarding",
                 get(
                     "accessibility.onboarding.screen.title",
-                    "Welcome to Minecraft!
+                    "Welcome to Название игры!
 
 Would you like to enable the Narrator or visit the Accessibility Settings?",
                 ),
@@ -2197,7 +2141,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
                     ),
                     get(
                         "multiplayerWarning.message",
-                        "Caution: Online play is offered by third-party servers that are not owned, operated, or supervised by Mojang Studios or Microsoft. During online play, you may be exposed to unmoderated chat messages or other types of user-generated content that may not be suitable for everyone.",
+                        "Caution: Online play is offered by third-party servers that are not owned, operated, or supervised by Название студии or Название компании. During online play, you may be exposed to unmoderated chat messages or other types of user-generated content that may not be suitable for everyone.",
                     ),
                 ),
             ),
@@ -2236,7 +2180,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             ),
             _ => Narratable::button(b.label.clone(), rect, b.enabled),
         };
-        // TitleScreen.init adds the icon row after Minecraft Realms and before
+        // TitleScreen.init adds the icon row after Название игры Realms and before
         // Options... and Quit Game, which Horizon draws first.
         narratable.order(match b.id {
             5..=7 => 1,
@@ -2341,24 +2285,17 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
                 if let Some(nightly) = horizon_core::release::nightly_label() {
                     batch.text(atlas, &nightly, 2.0, 2.0, u32::MAX, true);
                 }
-                let notice = "Not affiliated with Mojang or Microsoft";
-                // TitleScreen.init's `PlainTextButton`: the text's width wide, 10
-                // high at `height - 10`; `extractContents` underlines it while
-                // hovered or focused, and its press opens the credits.
-                let tw = HudBatch::text_width(atlas, notice).ceil();
-                let rect = [w - tw - 2.0, h - 10.0, tw, 10.0];
-                self.credits_button.set(rect);
-                crate::widgets::record(notice, rect, true);
-                let inside = cursor.0 >= rect[0]
-                    && cursor.0 < rect[0] + rect[2]
-                    && cursor.1 >= rect[1]
-                    && cursor.1 < rect[1] + rect[3];
-                crate::widgets::widget_cursor(inside, true);
-                let mut text = Text::literal(notice);
-                if inside {
-                    text = text.underlined();
-                }
-                batch.text_styled(atlas, &text, rect[0], rect[1], u32::MAX, true);
+                let notice = "Not affiliated with Название студии or Название компании";
+                // Keep the legal attribution as plain text; Multiplayer is the only title action.
+                self.credits_button.set([0.0; 4]);
+                batch.text(
+                    atlas,
+                    notice,
+                    w - HudBatch::text_width(atlas, notice) - 2.0,
+                    h - 10.0,
+                    u32::MAX,
+                    true,
+                );
             }
             Mode::Select { worlds, selected } => {
                 crate::ui::menu_background(batch, atlas, 0.0, 0.0, w, h, false);
@@ -2673,7 +2610,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
                         ),
                         lang::get_or(
                             "selectWorld.backupWarning.customized",
-                            "Unfortunately, we do not support customized worlds in this version of Minecraft. We can still load this world and keep everything the way it was, but any newly generated terrain will no longer be customized. We're sorry for the inconvenience!",
+                            "Unfortunately, we do not support customized worlds in this version of Название игры. We can still load this world and keep everything the way it was, but any newly generated terrain will no longer be customized. We're sorry for the inconvenience!",
                         ),
                         u32::MAX,
                     ),
@@ -2857,7 +2794,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
                 crate::ui::menu_background(batch, atlas, 0.0, 0.0, w, h, false);
                 let message = lang::get_or(
                     "multiplayerWarning.message",
-                    "Caution: Online play is offered by third-party servers that are not owned, operated, or supervised by Mojang Studios or Microsoft. During online play, you may be exposed to unmoderated chat messages or other types of user-generated content that may not be suitable for everyone.",
+                    "Caution: Online play is offered by third-party servers that are not owned, operated, or supervised by Название студии or Название компании. During online play, you may be exposed to unmoderated chat messages or other types of user-generated content that may not be suitable for everyone.",
                 );
                 // The message sits in a text box `width - 100` wide with 4 px
                 // inside, left aligned (FittingMultiLineTextWidget).
@@ -3202,7 +3139,10 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             (Mode::Main, Some(4)) => {
                 // TitleScreen.init: SafetyScreen first, unless it was turned off.
                 self.mode = if self.skip_multiplayer_warning {
-                    Mode::Multiplayer(crate::multiplayer::Screen::list(&self.saves))
+                    Mode::Multiplayer(crate::multiplayer::Screen::list_with_name(
+                        &self.saves,
+                        &self.player_name,
+                    ))
                 } else {
                     Mode::MultiplayerWarning { check: false }
                 };
@@ -3213,7 +3153,10 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
                 if *check {
                     self.skip_multiplayer_warning = true;
                 }
-                self.mode = Mode::Multiplayer(crate::multiplayer::Screen::list(&self.saves));
+                self.mode = Mode::Multiplayer(crate::multiplayer::Screen::list_with_name(
+                    &self.saves,
+                    &self.player_name,
+                ));
                 Action::None
             }
             (Mode::MultiplayerWarning { .. }, Some(71)) => {
@@ -3226,7 +3169,15 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
                     Action::None
                 }
                 crate::multiplayer::Outcome::Connect { address, lan } => {
-                    Action::Connect { address, lan }
+                    if crate::offline_name::is_valid(&self.player_name) {
+                        Action::Connect {
+                            address,
+                            lan,
+                            name: self.player_name.clone(),
+                        }
+                    } else {
+                        Action::None
+                    }
                 }
                 crate::multiplayer::Outcome::None => Action::None,
             },
@@ -3575,6 +3526,22 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
         }
         true
     }
+    /// Keep a valid nickname as it is edited, even if the app closes before
+    /// the multiplayer screen is exited.
+    fn persist_multiplayer_profile_name(&self) {
+        let Some(name) = (match &self.mode {
+            Mode::Multiplayer(screen) => screen.profile_name(),
+            _ => None,
+        }) else {
+            return;
+        };
+        if crate::offline_name::is_valid(name)
+            && let Some(dir) = self.saves.parent()
+            && let Err(error) = crate::offline_name::save(dir, name)
+        {
+            log::warn!("Could not keep the multiplayer player name: {error}");
+        }
+    }
     /// EditBox.charTyped / insertText at the cursor.
     pub fn type_text(&mut self, text: &str) {
         // `GenericMessageScreen`: no field takes input during the read.
@@ -3582,6 +3549,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             return;
         }
         self.edit_field(|edit| edit.insert_text(text));
+        self.persist_multiplayer_profile_name();
     }
     pub fn backspace(&mut self) {
         self.field_key(winit::keyboard::KeyCode::Backspace, false, false);
@@ -3593,6 +3561,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
         }
         let mut handled = false;
         self.edit_field(|edit| handled = edit.key(key, ctrl, shift));
+        self.persist_multiplayer_profile_name();
         handled
     }
     /// Ctrl+A/C/V/X in the focused field.
@@ -3604,6 +3573,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
         self.edit_field(|edit| {
             edit.shortcut(shortcut, board);
         });
+        self.persist_multiplayer_profile_name();
     }
     /// The focused field's box on screen.
     fn focused_rect(&self, (w, h): (f32, f32)) -> Option<[f32; 4]> {
@@ -3716,6 +3686,11 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             }
             return (Action::None, false);
         }
+        if let Mode::Multiplayer(screen) = &self.mode
+            && let Some(name) = screen.profile_name()
+        {
+            self.player_name = name.to_owned();
+        }
         match &self.mode {
             Mode::Create { .. } => {
                 let action = self.create_action();
@@ -3724,7 +3699,15 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             }
             Mode::Multiplayer(screen) => match screen.confirm() {
                 crate::multiplayer::Outcome::Connect { address, lan } => {
-                    (Action::Connect { address, lan }, true)
+                    if crate::offline_name::is_valid(&self.player_name) {
+                        (Action::Connect {
+                            address,
+                            lan,
+                            name: self.player_name.clone(),
+                        }, true)
+                    } else {
+                        (Action::None, false)
+                    }
                 }
                 _ => (Action::None, false),
             },
@@ -3995,6 +3978,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             Mode::Select { .. } => self.search_focused = false,
             Mode::Edit { focused, .. } => *focused = false,
             Mode::Create { focus, .. } => *focus = 2,
+            Mode::Multiplayer(screen) => screen.blur_field(),
             _ => {}
         }
     }
@@ -4017,12 +4001,28 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
         y: f32,
         size: (f32, f32),
     ) -> crate::multiplayer::Outcome {
-        let Mode::Multiplayer(screen) = &mut self.mode else {
-            return crate::multiplayer::Outcome::None;
+        let (outcome, profile_name) = {
+            let Mode::Multiplayer(screen) = &mut self.mode else {
+                return crate::multiplayer::Outcome::None;
+            };
+            let profile_name = screen.profile_name().map(str::to_owned);
+            let outcome = screen.click(hit, x, y, size, &self.saves);
+            (outcome, profile_name)
         };
-        let outcome = screen.click(hit, x, y, size, &self.saves);
+        if let Some(profile_name) = profile_name {
+            self.player_name = profile_name;
+        }
+        if let Mode::Multiplayer(screen) = &mut self.mode {
+            screen.set_profile_name(&self.player_name);
+        }
+        if crate::offline_name::is_valid(&self.player_name)
+            && let Some(dir) = self.saves.parent()
+            && let Err(error) = crate::offline_name::save(dir, &self.player_name)
+        {
+            log::warn!("Could not keep the multiplayer player name: {error}");
+        }
         if hit == Some(41)
-            && let crate::multiplayer::Screen::Direct { address } = screen
+            && let Mode::Multiplayer(crate::multiplayer::Screen::Direct { address }) = &mut self.mode
         {
             address.clone_from(&self.last_server);
         }
@@ -4161,7 +4161,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             None => Mode::Main,
         };
     }
-    /// The account fetches vanilla starts in `Minecraft`'s constructor
+    /// The account fetches vanilla starts in `Название игры`'s constructor
     /// (`userPropertiesFuture`, `profileFuture`), run once per launch on a thread, only
     /// for a real online session (offline and demo have none). Their result decides
     /// `allowsMultiplayer` and queues `Gui.addInitialScreens`' ban notices, which open
@@ -4204,6 +4204,17 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
     pub fn escape(&mut self) {
         // GenericMessageScreen.shouldCloseOnEsc is false: the preparing
         // read takes no input, the player's options survive it.
+        if let Mode::Multiplayer(screen) = &self.mode
+            && let Some(name) = screen.profile_name()
+        {
+            self.player_name = name.to_owned();
+        }
+        if crate::offline_name::is_valid(&self.player_name)
+            && let Some(dir) = self.saves.parent()
+            && let Err(error) = crate::offline_name::save(dir, &self.player_name)
+        {
+            log::warn!("Could not keep the multiplayer player name: {error}");
+        }
         if self.preparing {
             return;
         }
@@ -4221,9 +4232,14 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             return;
         }
         self.remember_direct_address();
-        if let Mode::Multiplayer(screen) = &mut self.mode
-            && !screen.escape(&self.saves)
-        {
+        let escaped_multiplayer = if let Mode::Multiplayer(screen) = &mut self.mode {
+            let escaped = screen.escape(&self.saves);
+            screen.set_profile_name(&self.player_name);
+            Some(escaped)
+        } else {
+            None
+        };
+        if escaped_multiplayer == Some(false) {
             return;
         }
         match &self.mode {
@@ -4270,7 +4286,10 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
     pub fn refresh_servers(&mut self) {
         if let Mode::Multiplayer(screen @ crate::multiplayer::Screen::List { .. }) = &mut self.mode
         {
-            *screen = crate::multiplayer::Screen::list(&self.saves);
+            *screen = crate::multiplayer::Screen::list_with_name(
+                &self.saves,
+                &self.player_name,
+            );
         }
     }
 }

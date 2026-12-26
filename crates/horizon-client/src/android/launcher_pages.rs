@@ -307,7 +307,7 @@ pub(super) enum Action {
     AddAccount,
     SignIn,
     ElySignIn,
-    MicrosoftAccount,
+    Название компанииAccount,
     OfflineAccount,
     SubmitEly,
     SavedAccounts,
@@ -1289,6 +1289,196 @@ impl Launcher {
         let active_th = horizon_client::ui_theme::active_theme();
         ui.draw_theme_background(0.0, 0.0, w, h, &active_th);
 
+        if self.catalog.page == Page::Play {
+            // Russian-first mobile launcher: nickname, clear Play action and
+            // live Название студии installation telemetry all fit on a landscape phone.
+            let panel_w = (w - 32.0).max(120.0).min(460.0);
+            let panel_x = (w - panel_w) * 0.5;
+            let field_y = ((h - 214.0) * 0.5 + 38.0)
+                .max(28.0)
+                .min((h - 152.0).max(28.0));
+            ui.centered_fit(
+                Face::SemiBold,
+                24.0,
+                [panel_x, field_y - 46.0, panel_w, 28.0],
+                my3_text(),
+                "Horizon",
+            );
+            ui.centered_fit(
+                Face::Regular,
+                13.0,
+                [panel_x, field_y - 20.0, panel_w, 18.0],
+                my3_muted(),
+                "Введите игровой ник",
+            );
+
+            let editing_name = self.catalog.editing == Some("name");
+            let field = ui.text_field(
+                panel_x,
+                field_y,
+                panel_w,
+                56.0,
+                "Ник",
+                &self.catalog.config.name,
+                "Введите ник",
+                editing_name,
+            );
+            self.targets.push((field, Action::Field("name")));
+            let count = self.catalog.config.name.encode_utf16().count();
+            ui.centered_fit(
+                Face::Regular,
+                11.5,
+                [panel_x, field_y + 56.0, panel_w, 18.0],
+                my3_muted(),
+                &format!("{count}/16 символов · Оффлайн-профиль"),
+            );
+
+            let installing = self.worker.is_some();
+            let busy = installing
+                || self.session_worker.is_some()
+                || self.launching
+                || self.launch_pending_tick;
+            let installed = horizon_client::official_install::ready(&self.home);
+            let (button_label, action, enabled) = if editing_name {
+                ("Сохранить ник", Action::FinishNameEdit, true)
+            } else if installing {
+                ("Установка Название игры…", Action::Play, false)
+            } else if busy {
+                ("Запуск Название игры…", Action::Play, false)
+            } else if self.catalog.config.name.trim().is_empty() {
+                ("Сначала введите ник", Action::Play, false)
+            } else if installed {
+                ("Играть", Action::Play, true)
+            } else {
+                ("Установить Название игры и играть", Action::Play, true)
+            };
+            let button_y = field_y + 74.0;
+            button(
+                &mut ui,
+                &mut self.targets,
+                [panel_x, button_y, panel_w, 54.0],
+                button_label,
+                enabled.then_some(action).unwrap_or(Action::Play),
+                enabled,
+            );
+            if !enabled {
+                self.targets.pop();
+            }
+
+            if installing {
+                let progress = *self.install.lock().unwrap_or_else(|e| e.into_inner());
+                use horizon_client::official_install::InstallStage;
+                let (stage_text, stage_index) = match progress.stage {
+                    InstallStage::Metadata => ("Проверка версии и файлов Название игры", 0usize),
+                    InstallStage::Download => ("Загрузка файлов Название игры", 1),
+                    InstallStage::Extract => ("Распаковка и проверка файлов", 2),
+                    InstallStage::WorldData => ("Подготовка игровых данных", 3),
+                    InstallStage::Controls => ("Установка сенсорного управления", 4),
+                    InstallStage::Finalize => ("Завершение установки", 5),
+                };
+                let top = button_y + 59.0;
+                ui.text(
+                    Face::SemiBold,
+                    12.5,
+                    panel_x + 2.0,
+                    top,
+                    my3_text(),
+                    stage_text,
+                );
+                let track_y = top + 18.0;
+                let track_h = 11.0;
+                let fraction = if progress.total > 0 {
+                    (progress.done as f32 / progress.total as f32).clamp(0.0, 1.0)
+                } else {
+                    0.0
+                };
+                ui.rounded(panel_x, track_y, panel_w, track_h, 5.5, my3_surface());
+                if progress.total > 0 {
+                    let fill_w = (panel_w * fraction).clamp(0.0, panel_w);
+                    if fill_w > 0.0 {
+                        ui.rounded(panel_x, track_y, fill_w, track_h, 5.5, my3_accent());
+                    }
+                } else {
+                    let segment_w = (panel_w * 0.28).max(28.0);
+                    let travel = (panel_w - segment_w).max(0.0);
+                    let phase = self.anim.shimmer_phase.fract();
+                    ui.rounded(
+                        panel_x + travel * phase,
+                        track_y,
+                        segment_w,
+                        track_h,
+                        5.5,
+                        my3_accent(),
+                    );
+                }
+                let metrics = if progress.total > 0 {
+                    let done_mib = progress.done as f64 / 1_048_576.0;
+                    let total_mib = progress.total as f64 / 1_048_576.0;
+                    let speed = self.install_transfer.speed_mib_s.max(0.0);
+                    let speed_text = if speed >= 1.0 {
+                        format!("{speed:.1} МиБ/с")
+                    } else if speed >= 0.05 {
+                        format!("{:.0} КиБ/с", speed * 1024.0)
+                    } else {
+                        "скорость рассчитывается".to_owned()
+                    };
+                    let eta_text = if speed > 0.05 {
+                        let seconds = ((total_mib - done_mib).max(0.0) / speed).ceil() as u64;
+                        if seconds >= 60 {
+                            format!("осталось {} мин {} с", seconds / 60, seconds % 60)
+                        } else {
+                            format!("осталось {seconds} с")
+                        }
+                    } else {
+                        "время рассчитывается".to_owned()
+                    };
+                    format!(
+                        "{:.0}% · {:.0}/{:.0} МиБ · {speed_text} · {eta_text}",
+                        fraction * 100.0,
+                        done_mib,
+                        total_mib
+                    )
+                } else {
+                    match stage_index {
+                        0 => "Подключение к серверам Название студии…".to_owned(),
+                        2 => "Проверка и распаковка ресурсов…".to_owned(),
+                        3 => "Инициализация игровых данных…".to_owned(),
+                        4 => "Настройка сенсорного управления…".to_owned(),
+                        _ => "Подготовка Название игры…".to_owned(),
+                    }
+                };
+                ui.centered_fit(
+                    Face::Regular,
+                    10.5,
+                    [panel_x, track_y + 13.0, panel_w, 16.0],
+                    my3_muted(),
+                    &metrics,
+                );
+            } else {
+                let status = self.error.as_deref().unwrap_or(&self.catalog.status);
+                let note = if !status.is_empty() {
+                    status
+                } else if !installed {
+                    "Название игры будет загружен автоматически при первом нажатии."
+                } else {
+                    "Этот ник будет использоваться при сетевом подключении."
+                };
+                ui.centered_fit(
+                    Face::Regular,
+                    11.5,
+                    [panel_x, button_y + 60.0, panel_w, 24.0],
+                    my3_muted(),
+                    note,
+                );
+            }
+
+            ui.finish();
+            if !r.render(&game::loading_frame(&b))? && !b.patches.is_empty() {
+                horizon_client::ui_theme::reset_atlas();
+            }
+            return Ok(());
+        }
+
         // ---- Top Header Bar (brand lockup ... account pill) ----
         ui.horizon_logo(18.0, 12.0, 28.0);
         let account_name = self
@@ -1377,7 +1567,7 @@ impl Launcher {
         self.targets
             .push(([pill_x, pill_y, pill_w, pill_h], Action::Account));
 
-        // ---- Left Obsidian Minecraft NavigationRail + Active Emerald Indicator ----
+        // ---- Left Obsidian Название игры NavigationRail + Active Emerald Indicator ----
         let sidebar_w = if w < 440.0 {
             112.0
         } else if w < 560.0 {
@@ -1503,7 +1693,7 @@ impl Launcher {
                 format!("Installing {}", self.catalog.downloading_title)
             };
             let sub_left = format!(
-                "Minecraft 26.3 • {} • Profile {}",
+                "Название игры 26.3 • {} • Profile {}",
                 source_id.label(),
                 self.catalog.config.profile + 1
             );
@@ -1571,7 +1761,7 @@ impl Launcher {
                 let paused = self.install_paused.load(Ordering::Relaxed);
                 self.install_transfer.observe(done_mib, paused);
                 let sub_left = format!(
-                    "Minecraft 26.3 • Profile {}",
+                    "Название игры 26.3 • Profile {}",
                     self.catalog.config.profile + 1
                 );
                 let sub_right = format!(
@@ -1697,7 +1887,7 @@ impl Launcher {
                 );
                 self.targets.push((disc_r, Action::Discord));
 
-                // 1. Obsidian Minecraft Hero Banner Card with crisp 2px pixel frame & Split Button CTA
+                // 1. Obsidian Название игры Hero Banner Card with crisp 2px pixel frame & Split Button CTA
                 ui.m3_tonal_card(content_x, card_y, content_w, hero_h, 18.0, true);
                 ui.stroke_rounded(content_x, card_y, content_w, hero_h, 18.0, 2.0, my3_border());
                 ui.rounded(
@@ -1764,11 +1954,11 @@ impl Launcher {
                     );
                 } else {
                     let play_label = if installed {
-                        "Play Minecraft 26.3"
+                        "Play Название игры 26.3"
                     } else if self.error.is_some() {
                         "Retry installation"
                     } else {
-                        "Download Minecraft 26.3"
+                        "Download Название игры 26.3"
                     };
                     let prof_label = format!("Profile {} v", self.catalog.config.profile + 1);
                     let (lead_r, trail_r) = ui.m3_split_button(
@@ -1814,7 +2004,7 @@ impl Launcher {
                     Face::Regular,
                     12.5,
                     &format!(
-                        "Minecraft 26.3 • Profile {} • {}",
+                        "Название игры 26.3 • Profile {} • {}",
                         self.catalog.config.profile + 1,
                         self.catalog.config.renderer.label()
                     ),
@@ -1932,13 +2122,13 @@ impl Launcher {
                     vec![
                         "• Uncapped Max FPS (260 FPS) with Vulkan non-blocking swapchain & 120Hz+ display".into(),
                         "• Native horizon-port-pack compiler (.jar -> .hmod) & Modrinth auto-port".into(),
-                        "• Crisp Minecraft pixel typography, obsidian & emerald UI & GoyControl snap-grid".into(),
+                        "• Crisp Название игры pixel typography, obsidian & emerald UI & GoyControl snap-grid".into(),
                     ]
                 } else {
                     vec![
-                        "• Downloads official Minecraft 26.3 assets directly from Mojang with 6-step verification".into(),
+                        "• Downloads official Название игры 26.3 assets directly from Название студии with 6-step verification".into(),
                         "• Hardware Vulkan GPU batching, Vulkan compatibility & experimental OpenGL ES rendering".into(),
-                        "• Full MCPE & GoyControl touch studio with file manager import/export & Microsoft sign-in".into(),
+                        "• Full MCPE & GoyControl touch studio with file manager import/export & Название компании sign-in".into(),
                     ]
                 };
                 let max_lines = ((bento_h - 64.0) / 18.0).floor().clamp(1.0, 3.0) as usize;
@@ -5112,9 +5302,9 @@ impl Launcher {
                     Action::SettingsCat(SettingsCategory::Diagnostics),
                 ),
                 (
-                    Icon::MicrosoftGrid,
+                    Icon::Название компанииGrid,
                     "Accounts & Ely.by",
-                    "Microsoft, Ely.by & offline player profiles",
+                    "Название компании, Ely.by & offline player profiles",
                     Action::SettingsCat(SettingsCategory::Account),
                 ),
             ];
@@ -5321,7 +5511,7 @@ impl Launcher {
                     ),
                     (
                         "Rendering backend (Vulkan / GLES)",
-                        "Hardware GPU driver pipeline used when launching Minecraft",
+                        "Hardware GPU driver pipeline used when launching Название игры",
                         SettingControl::Button(&renderer_str, Action::Renderer, true),
                     ),
                     (
@@ -5372,7 +5562,7 @@ impl Launcher {
                     (
                         "IN-GAME GRAPHICS, DISTANCES & MOTION",
                         "Chunk visibility, simulation radius, FOV, framerate & animation controls",
-                        SettingControl::SectionHeader("Minecraft Video", Icon::Shaders),
+                        SettingControl::SectionHeader("Название игры Video", Icon::Shaders),
                     ),
                     (
                         "Render Distance",
@@ -6180,7 +6370,7 @@ impl Launcher {
                 let editor_title = format!("{} Control Editor", sys_name);
                 let editor_sub = match style {
                     horizon_client::touch::ControlStyle::Mcpe => {
-                        "Customize MCPE controls with exact Minecraft sprites, size, opacity & alignment"
+                        "Customize MCPE controls with exact Название игры sprites, size, opacity & alignment"
                     }
                     horizon_client::touch::ControlStyle::GoyControl => {
                         "Customize GoyControl buttons, custom keys, toggle, swipe & pass-through"
@@ -6933,13 +7123,13 @@ impl Launcher {
                     cur_y += err_h + 10.0;
                 }
 
-                // 3. Provider Cards: Microsoft / Ely.by / Offline (2px obsidian frames, >=44dp buttons)
+                // 3. Provider Cards: Название компании / Ely.by / Offline (2px obsidian frames, >=44dp buttons)
                 let providers: [(&str, &str, &str, Action, bool); 3] = [
                     (
-                        "Microsoft / Xbox Live",
-                        "Sign in with your official Mojang & Xbox Live account for online servers",
-                        "Microsoft Sign-In",
-                        Action::MicrosoftAccount,
+                        "Название компании / Xbox Live",
+                        "Sign in with your official Название студии & Xbox Live account for online servers",
+                        "Название компании Sign-In",
+                        Action::Название компанииAccount,
                         true,
                     ),
                     (
@@ -7757,7 +7947,7 @@ impl Launcher {
                 self.login.ely = false;
                 if self.login.signed_in {
                     // Already signed in: open the selector, with the current
-                    // Microsoft/Ely.by account called out, instead of asking
+                    // Название компании/Ely.by account called out, instead of asking
                     // the player to choose a provider again.
                     self.login.providers = false;
                     self.login.choosing = true;
@@ -7774,7 +7964,7 @@ impl Launcher {
                 self.login.ely = false;
                 self.login.visible = true;
             }
-            Some(Action::OfflineAccount | Action::MicrosoftAccount) => {
+            Some(Action::OfflineAccount | Action::Название компанииAccount) => {
                 self.login.providers = false;
                 self.login.offline = matches!(action, Some(Action::OfflineAccount));
                 self.login.ely = false;
