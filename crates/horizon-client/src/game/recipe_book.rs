@@ -592,7 +592,7 @@ impl Game<'_> {
     fn book_button_pos(&self, book: BookType, ox: f32, batch: &HudBatch) -> (f32, f32) {
         let mid = (batch.height / 2.0).floor();
         if self.mobile_touch_inventory() {
-            return (ox + 88.0, mid - 10.0);
+            return (ox + 95.5, mid - 22.0);
         }
         match book {
             BookType::Crafting if self.craft_size == 2 => (ox + 104.0, mid - 22.0),
