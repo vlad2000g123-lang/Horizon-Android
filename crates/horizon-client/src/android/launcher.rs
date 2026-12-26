@@ -218,7 +218,7 @@ impl Launcher {
                 log::warn!("Cannot write the factory touch layout: {error}");
             }
         }
-        // Pre-warm Бокси гейм студио session in background at startup so pressing Play doesn't stall.
+        // Pre-warm Название компании session in background at startup so pressing Play doesn't stall.
         let prewarm_session_worker = if !ANDROID_OFFLINE_LAUNCH && crate::account::Accounts::load().selected().is_some() {
             let id = catalog.config.microsoft_client_id.clone();
             let game_home = catalog.config.game_home(&home);
