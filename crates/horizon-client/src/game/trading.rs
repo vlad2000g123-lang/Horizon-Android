@@ -711,16 +711,14 @@ impl Game<'_> {
             GREY,
             false,
         );
-        if !self.mobile_touch_container_layout() {
-            batch.text(
-                atlas,
-                &tr("container.inventory", "Inventory"),
-                ox + SHIFT + 107.0,
-                oy + 72.0,
-                GREY,
-                false,
-            );
-        }
+        batch.text(
+            atlas,
+            &tr("container.inventory", "Inventory"),
+            ox + SHIFT + 107.0,
+            oy + 72.0,
+            GREY,
+            false,
+        );
         if offers.get(shop).is_some_and(MerchantOffer::out_of_stock) {
             batch.sprite(
                 atlas,
@@ -872,7 +870,6 @@ impl Game<'_> {
             }
         }
         // Slots, hover highlight, carried stack, tooltip.
-        self.draw_mobile_container_panels(batch, ox, oy);
         let slots: Vec<usize> = (0..36).chain([INPUT, INPUT + 1, RESULT]).collect();
         let drag = self.drag_view();
         self.draw_hovered_slot_highlight(batch, false, ox, oy);

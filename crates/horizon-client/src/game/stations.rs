@@ -1549,9 +1549,7 @@ impl Game<'_> {
                 GREY,
                 false,
             );
-            if !self.mobile_touch_container_layout() {
-                batch.text(atlas, &inventory_label, ox + 8.0, oy + 72.0, GREY, false);
-            }
+            batch.text(atlas, &inventory_label, ox + 8.0, oy + 72.0, GREY, false);
             // Empty-slot icons.
             for (i, icon) in [
                 (300, "potion"),
@@ -1587,9 +1585,7 @@ impl Game<'_> {
                 );
                 let (tx, ty) = kind.title_pos();
                 batch.text_styled(atlas, &title, ox + tx, oy + ty, GREY, false);
-                if !self.mobile_touch_container_layout() {
-                    batch.text(atlas, &inventory_label, ox + 8.0, oy + 72.0, GREY, false);
-                }
+                batch.text(atlas, &inventory_label, ox + 8.0, oy + 72.0, GREY, false);
             }
             if kind == Kind::Cartography {
                 self.draw_cartography(batch, ox, oy);
@@ -2017,7 +2013,6 @@ impl Game<'_> {
         if anvil_name {
             self.draw_anvil_name(batch, ox, oy);
         }
-        self.draw_mobile_container_panels(batch, ox, oy);
         let drag = self.drag_view();
         self.draw_hovered_slot_highlight(batch, false, ox, oy);
         for i in self.station_slots().unwrap_or_default() {
