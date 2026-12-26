@@ -487,7 +487,7 @@ impl Wardrobe {
                 self.camera.zoom(distance(point) / before);
             }
         } else {
-            // Боксиtal & vertical drag matches user finger direction in both front and back views
+            // Horizontal & vertical drag matches user finger direction in both front and back views
             self.camera.drag(point[0] - old[0], point[1] - old[1]);
         }
         self.fingers.insert(touch.id, point);
