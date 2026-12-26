@@ -3526,6 +3526,22 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
         }
         true
     }
+    /// Keep a valid nickname as it is edited, even if the app closes before
+    /// the multiplayer screen is exited.
+    fn persist_multiplayer_profile_name(&self) {
+        let Some(name) = (match &self.mode {
+            Mode::Multiplayer(screen) => screen.profile_name(),
+            _ => None,
+        }) else {
+            return;
+        };
+        if crate::offline_name::is_valid(name)
+            && let Some(dir) = self.saves.parent()
+            && let Err(error) = crate::offline_name::save(dir, name)
+        {
+            log::warn!("Could not keep the multiplayer player name: {error}");
+        }
+    }
     /// EditBox.charTyped / insertText at the cursor.
     pub fn type_text(&mut self, text: &str) {
         // `GenericMessageScreen`: no field takes input during the read.
@@ -3533,6 +3549,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             return;
         }
         self.edit_field(|edit| edit.insert_text(text));
+        self.persist_multiplayer_profile_name();
     }
     pub fn backspace(&mut self) {
         self.field_key(winit::keyboard::KeyCode::Backspace, false, false);
@@ -3544,6 +3561,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
         }
         let mut handled = false;
         self.edit_field(|edit| handled = edit.key(key, ctrl, shift));
+        self.persist_multiplayer_profile_name();
         handled
     }
     /// Ctrl+A/C/V/X in the focused field.
@@ -3555,6 +3573,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
         self.edit_field(|edit| {
             edit.shortcut(shortcut, board);
         });
+        self.persist_multiplayer_profile_name();
     }
     /// The focused field's box on screen.
     fn focused_rect(&self, (w, h): (f32, f32)) -> Option<[f32; 4]> {
