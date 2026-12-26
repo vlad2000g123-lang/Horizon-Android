@@ -1291,7 +1291,7 @@ impl Launcher {
 
         if self.catalog.page == Page::Play {
             // Russian-first mobile launcher: nickname, clear Play action and
-            // live Название студии installation telemetry all fit on a landscape phone.
+            // live Бокси гейм студио installation telemetry all fit on a landscape phone.
             let panel_w = (w - 32.0).max(120.0).min(460.0);
             let panel_x = (w - panel_w) * 0.5;
             let field_y = ((h - 214.0) * 0.5 + 38.0)
@@ -1567,7 +1567,7 @@ impl Launcher {
         self.targets
             .push(([pill_x, pill_y, pill_w, pill_h], Action::Account));
 
-        // ---- Left Obsidian Название игры NavigationRail + Active Emerald Indicator ----
+        // ---- Left Obsidian Бокси NavigationRail + Active Emerald Indicator ----
         let sidebar_w = if w < 440.0 {
             112.0
         } else if w < 560.0 {
@@ -1830,7 +1830,7 @@ impl Launcher {
                 let bento_y = notice_y + notice_h + v_gap;
                 let bento_h = (total_avail_h - hero_h - notice_h - v_gap * 2.0).max(94.0);
 
-                // Mandatory Archive & Migration Notice: Horizon Android -> Diamond Launcher + Discord CTA
+                // Mandatory Archive & Migration Notice: Бокси -> Diamond Launcher + Discord CTA
                 ui.rounded(content_x, notice_y, content_w, notice_h, 8.0, mc_diamond_soft());
                 ui.stroke_rounded(content_x, notice_y, content_w, notice_h, 8.0, 2.0, mc_diamond_accent());
                 let (disc_r, text_w) = if narrow_play {
@@ -1887,7 +1887,7 @@ impl Launcher {
                 );
                 self.targets.push((disc_r, Action::Discord));
 
-                // 1. Obsidian Название игры Hero Banner Card with crisp 2px pixel frame & Split Button CTA
+                // 1. Obsidian Бокси Hero Banner Card with crisp 2px pixel frame & Split Button CTA
                 ui.m3_tonal_card(content_x, card_y, content_w, hero_h, 18.0, true);
                 ui.stroke_rounded(content_x, card_y, content_w, hero_h, 18.0, 2.0, my3_border());
                 ui.rounded(
@@ -7123,7 +7123,7 @@ impl Launcher {
                     cur_y += err_h + 10.0;
                 }
 
-                // 3. Provider Cards: Название компании / Ely.by / Offline (2px obsidian frames, >=44dp buttons)
+                // 3. Provider Cards: Бокси гейм студио / Ely.by / Offline (2px obsidian frames, >=44dp buttons)
                 let providers: [(&str, &str, &str, Action, bool); 3] = [
                     (
                         "Бокси гейм студио / Xbox Live",
@@ -7947,7 +7947,7 @@ impl Launcher {
                 self.login.ely = false;
                 if self.login.signed_in {
                     // Already signed in: open the selector, with the current
-                    // Название компании/Ely.by account called out, instead of asking
+                    // Бокси гейм студио/Ely.by account called out, instead of asking
                     // the player to choose a provider again.
                     self.login.providers = false;
                     self.login.choosing = true;
