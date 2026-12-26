@@ -81,8 +81,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private const val HORIZON_DISCORD_URL = "https://discord.gg/CjyWBu2mC7"
-private const val HORIZON_GITHUB_URL = "https://github.com/GoyDevv/Horizon-Android"
+private const val БОКСИ_DISCORD_URL = "https://discord.gg/CjyWBu2mC7"
+private const val БОКСИ_GITHUB_URL = "https://github.com/GoyDevv/Бокси-Android"
 
 private val PixelCardShape = RoundedCornerShape(8.dp)
 private val PixelButtonShape = RoundedCornerShape(6.dp)
@@ -114,7 +114,7 @@ private val FpsPresets = listOf(
 )
 
 /**
- * Crisp Minecraft-native pixel font loader for Horizon Android.
+ * Crisp Minecraft-native pixel font loader for Бокси.
  * Prioritizes bundled Monocraft / Minecraft TTF assets before falling back
  * to PixelifySans and system monospace.
  */
@@ -146,7 +146,7 @@ fun rememberMinecraftFontFamily(): FontFamily {
 @Composable
 fun rememberPixelifySansFontFamily(): FontFamily = rememberMinecraftFontFamily()
 
-fun buildHorizonPixelTypography(pixelFamily: FontFamily): Typography = Typography(
+fun buildБоксиPixelTypography(pixelFamily: FontFamily): Typography = Typography(
     displayLarge = TextStyle(
         fontFamily = pixelFamily,
         fontWeight = FontWeight.Bold,
@@ -260,7 +260,7 @@ private val ObsidianMinecraftDarkScheme = darkColorScheme(
     outline = ObsidianBorder,
 )
 
-enum class HorizonDestination(val label: String) {
+enum class БоксиDestination(val label: String) {
     Play("Play"),
     Mods("Mods"),
     Packs("Resource Pack"),
@@ -271,15 +271,15 @@ enum class HorizonDestination(val label: String) {
     Skins("Skins"),
 }
 
-enum class HorizonCompilerMode(val label: String) {
-    JarMod("Java .jar -> Horizon"),
+enum class БоксиCompilerMode(val label: String) {
+    JarMod("Java .jar -> Бокси"),
     Modpack("Modpack (.mrpack)"),
     DataPackUpgrade("26.3 Data Pack"),
     NativeSoBuild("Native .so Build"),
 }
 
 @Composable
-fun HorizonMaterialYouTheme(
+fun БоксиMaterialYouTheme(
     darkTheme: Boolean = true,
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
@@ -287,7 +287,7 @@ fun HorizonMaterialYouTheme(
     val context = LocalContext.current
     val pixelFontFamily = rememberMinecraftFontFamily()
     val pixelTypography = remember(pixelFontFamily) {
-        buildHorizonPixelTypography(pixelFontFamily)
+        buildБоксиPixelTypography(pixelFontFamily)
     }
     val colorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
@@ -345,7 +345,7 @@ fun AnimatedMaterialYouAuroraBackground(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun HorizonArchiveMigrationNoticeCard(
+fun БоксиArchiveMigrationNoticeCard(
     onJoinDiscord: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -378,7 +378,7 @@ fun HorizonArchiveMigrationNoticeCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = "Horizon Android will soon be archived and replaced by Diamond Launcher.",
+                    text = "Бокси will soon be archived and replaced by Diamond Launcher.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                     maxLines = 2,
@@ -405,19 +405,19 @@ fun HorizonArchiveMigrationNoticeCard(
 }
 
 @Composable
-fun HorizonComposeLauncherApp(
+fun БоксиComposeLauncherApp(
     playerName: String = "byzindian",
     profileNumber: Int = 1,
     activeModsCount: Int = 12,
     onLaunchGame: () -> Unit = {},
     onOpenControlEditor: () -> Unit = {},
-    onRunPortPackCompiler: (HorizonCompilerMode, String) -> Unit = { _, _ -> },
+    onRunPortPackCompiler: (БоксиCompilerMode, String) -> Unit = { _, _ -> },
     onCycleRenderer: (String) -> Unit = {},
     onCycleFpsPreset: (String) -> Unit = {},
     onSelectProfile: (Int) -> Unit = {},
     onOpenUrl: ((String) -> Unit)? = null,
 ) {
-    HorizonMaterialYouTheme {
+    БоксиMaterialYouTheme {
         val uriHandler = LocalUriHandler.current
         val openLink: (String) -> Unit = { url ->
             if (onOpenUrl != null) {
@@ -427,8 +427,8 @@ fun HorizonComposeLauncherApp(
             }
         }
 
-        var currentPage by remember { mutableStateOf(HorizonDestination.Play) }
-        var compilerMode by remember { mutableStateOf(HorizonCompilerMode.JarMod) }
+        var currentPage by remember { mutableStateOf(БоксиDestination.Play) }
+        var compilerMode by remember { mutableStateOf(БоксиCompilerMode.JarMod) }
         var compilerQuery by remember { mutableStateOf("") }
         var selectedProfile by remember(profileNumber) { mutableIntStateOf(profileNumber.coerceIn(1, 5)) }
         var rendererIdx by remember { mutableIntStateOf(0) }
@@ -477,7 +477,7 @@ fun HorizonComposeLauncherApp(
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
                             Text(
-                                text = "HORIZON",
+                                text = "БОКСИ",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.primary,
                             )
@@ -490,7 +490,7 @@ fun HorizonComposeLauncherApp(
                             )
                         }
 
-                        HorizonDestination.entries.forEach { dest ->
+                        БоксиDestination.entries.forEach { dest ->
                             val selected = currentPage == dest
                             NavigationRailItem(
                                 modifier = Modifier.heightIn(min = 44.dp),
@@ -539,7 +539,7 @@ fun HorizonComposeLauncherApp(
                     label = "page_content",
                 ) { page ->
                     when (page) {
-                        HorizonDestination.Play -> HorizonPlayDashboard(
+                        БоксиDestination.Play -> БоксиPlayDashboard(
                             profileNumber = selectedProfile,
                             activeModsCount = activeModsCount,
                             rendererLabel = activeRenderer,
@@ -549,19 +549,19 @@ fun HorizonComposeLauncherApp(
                             onCycleRenderer = cycleRenderer,
                             onCycleFps = cycleFps,
                             onOpenControlEditor = onOpenControlEditor,
-                            onOpenCompiler = { currentPage = HorizonDestination.Compiler },
-                            onOpenMods = { currentPage = HorizonDestination.Mods },
-                            onJoinDiscord = { openLink(HORIZON_DISCORD_URL) },
-                            onOpenGitHub = { openLink(HORIZON_GITHUB_URL) },
+                            onOpenCompiler = { currentPage = БоксиDestination.Compiler },
+                            onOpenMods = { currentPage = БоксиDestination.Mods },
+                            onJoinDiscord = { openLink(БОКСИ_DISCORD_URL) },
+                            onOpenGitHub = { openLink(БОКСИ_GITHUB_URL) },
                         )
-                        HorizonDestination.Compiler -> HorizonCompilerWorkbench(
+                        БоксиDestination.Compiler -> БоксиCompilerWorkbench(
                             mode = compilerMode,
                             onModeChange = { compilerMode = it },
                             query = compilerQuery,
                             onQueryChange = { compilerQuery = it },
                             onExecute = { onRunPortPackCompiler(compilerMode, compilerQuery) },
                         )
-                        HorizonDestination.Settings -> HorizonSettingsOverview(
+                        БоксиDestination.Settings -> БоксиSettingsOverview(
                             playerName = playerName,
                             profileNumber = selectedProfile,
                             rendererLabel = activeRenderer,
@@ -570,13 +570,13 @@ fun HorizonComposeLauncherApp(
                             onCycleFps = cycleFps,
                             onSelectProfile = cycleProfile,
                             onOpenControlEditor = onOpenControlEditor,
-                            onJoinDiscord = { openLink(HORIZON_DISCORD_URL) },
+                            onJoinDiscord = { openLink(БОКСИ_DISCORD_URL) },
                         )
-                        else -> HorizonCatalogPanel(
+                        else -> БоксиCatalogPanel(
                             destination = page,
                             activeModsCount = activeModsCount,
-                            onOpenCompiler = { currentPage = HorizonDestination.Compiler },
-                            onOpenSettings = { currentPage = HorizonDestination.Settings },
+                            onOpenCompiler = { currentPage = БоксиDestination.Compiler },
+                            onOpenSettings = { currentPage = БоксиDestination.Settings },
                         )
                     }
                 }
@@ -586,7 +586,7 @@ fun HorizonComposeLauncherApp(
 }
 
 @Composable
-private fun HorizonPlayDashboard(
+private fun БоксиPlayDashboard(
     profileNumber: Int,
     activeModsCount: Int,
     rendererLabel: String,
@@ -734,7 +734,7 @@ private fun HorizonPlayDashboard(
         }
 
         // 2. Mandatory Archive & Migration Notice Banner with working Join Discord CTA
-        HorizonArchiveMigrationNoticeCard(onJoinDiscord = onJoinDiscord)
+        БоксиArchiveMigrationNoticeCard(onJoinDiscord = onJoinDiscord)
 
         // 3. 2-Column Obsidian Bento Grid (Left: What's New + Discord/GitHub; Right: Mod Loader & Compiler)
         Row(
@@ -755,7 +755,7 @@ private fun HorizonPlayDashboard(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = "CHANGELOG — MINECRAFT 26.3 • HORIZON ANDROID v1.0.2",
+                            text = "CHANGELOG — MINECRAFT 26.3 • БОКСИ v1.0.2",
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -823,7 +823,7 @@ private fun HorizonPlayDashboard(
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
-                            text = "• 60 Built-in Horizon Mods & Shaders Ready",
+                            text = "• 60 Built-in Бокси Mods & Shaders Ready",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -868,7 +868,7 @@ private data class CatalogEntry(
 )
 
 @Composable
-private fun HorizonSettingsOverview(
+private fun БоксиSettingsOverview(
     playerName: String,
     profileNumber: Int,
     rendererLabel: String,
@@ -989,7 +989,7 @@ private fun HorizonSettingsOverview(
         }
 
         filtered.forEach { entry ->
-            HorizonSettingsRowCard(
+            БоксиSettingsRowCard(
                 category = entry.category,
                 title = entry.title,
                 subtitle = entry.subtitle,
@@ -998,12 +998,12 @@ private fun HorizonSettingsOverview(
                 onClick = entry.onClick,
             )
         }
-        HorizonArchiveMigrationNoticeCard(onJoinDiscord = onJoinDiscord)
+        БоксиArchiveMigrationNoticeCard(onJoinDiscord = onJoinDiscord)
     }
 }
 
 @Composable
-private fun HorizonSettingsRowCard(
+private fun БоксиSettingsRowCard(
     category: String,
     title: String,
     subtitle: String,
@@ -1071,8 +1071,8 @@ private fun HorizonSettingsRowCard(
 }
 
 @Composable
-private fun HorizonCatalogPanel(
-    destination: HorizonDestination,
+private fun БоксиCatalogPanel(
+    destination: БоксиDestination,
     activeModsCount: Int,
     onOpenCompiler: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -1083,23 +1083,23 @@ private fun HorizonCatalogPanel(
 
     val catalogItems = remember(destination) {
         when (destination) {
-            HorizonDestination.Mods -> listOf(
-                CatalogEntry("Sodium-Horizon Vulkan", "Chunk mesh & Vulkan instancing boost", "26.3 Ready", true, true),
+            БоксиDestination.Mods -> listOf(
+                CatalogEntry("Sodium-Бокси Vulkan", "Chunk mesh & Vulkan instancing boost", "26.3 Ready", true, true),
                 CatalogEntry("Zoom & Spyglass Plus", "Smooth optical zoom with touch-gesture support", "Installed", true, true),
                 CatalogEntry("Minimap & Waypoints", "Obsidian HUD minimap with death markers", "Installed", true, false),
                 CatalogEntry("SmartF3 Overlay", "Compact mobile FPS, biome & chunk telemetry", "26.3 Ready", false, true),
             )
-            HorizonDestination.Packs -> listOf(
+            БоксиDestination.Packs -> listOf(
                 CatalogEntry("Faithful 32x Mobile", "Crisp 32x textures tuned for high-DPI phones", "26.3 Ready", true, true),
                 CatalogEntry("Vanilla Tweaks Dark UI", "Obsidian inventory & hotbar refresh", "Installed", true, false),
                 CatalogEntry("Monocraft Pixel HUD", "Authentic Minecraft bitmap typography pack", "26.3 Ready", true, true),
             )
-            HorizonDestination.Shaders -> listOf(
-                CatalogEntry("Horizon PBR Lite", "Mobile Vulkan water reflections & soft clouds", "26.3 Ready", true, true),
+            БоксиDestination.Shaders -> listOf(
+                CatalogEntry("Бокси PBR Lite", "Mobile Vulkan water reflections & soft clouds", "26.3 Ready", true, true),
                 CatalogEntry("Complementary Mobile", "Balanced lighting & atmospheric fog", "Recommended", false, true),
                 CatalogEntry("Fast Vanilla+ Shadows", "120Hz-friendly dynamic sun shadows", "Installed", true, false),
             )
-            HorizonDestination.Skins -> listOf(
+            БоксиDestination.Skins -> listOf(
                 CatalogEntry("Active Player Skin", "Synced from Microsoft / Ely.by / Offline wardrobe", "Installed", true, true),
                 CatalogEntry("Slim (Alex) 3px Arms", "Switch model arm geometry with live preview", "26.3 Ready", true, false),
                 CatalogEntry("Cape & Elytra Layer", "Toggle HD capes & custom Elytra textures", "Recommended", false, true),
@@ -1148,7 +1148,7 @@ private fun HorizonCatalogPanel(
             ) {
                 Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                     Text(
-                        text = "${destination.label} — Horizon Android v1.0.2",
+                        text = "${destination.label} — Бокси v1.0.2",
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
@@ -1274,9 +1274,9 @@ private fun HorizonCatalogPanel(
 }
 
 @Composable
-private fun HorizonCompilerWorkbench(
-    mode: HorizonCompilerMode,
-    onModeChange: (HorizonCompilerMode) -> Unit,
+private fun БоксиCompilerWorkbench(
+    mode: БоксиCompilerMode,
+    onModeChange: (БоксиCompilerMode) -> Unit,
     query: String,
     onQueryChange: (String) -> Unit,
     onExecute: () -> Unit,
@@ -1296,14 +1296,14 @@ private fun HorizonCompilerWorkbench(
                 color = MaterialTheme.colorScheme.onSurface,
             )
             SingleChoiceSegmentedButtonRow {
-                HorizonCompilerMode.entries.forEachIndexed { idx, item ->
+                БоксиCompilerMode.entries.forEachIndexed { idx, item ->
                     SegmentedButton(
                         modifier = Modifier.heightIn(min = 44.dp),
                         selected = mode == item,
                         onClick = { onModeChange(item) },
                         shape = SegmentedButtonDefaults.itemShape(
                             index = idx,
-                            count = HorizonCompilerMode.entries.size,
+                            count = БоксиCompilerMode.entries.size,
                         ),
                     ) {
                         Text(item.label, style = MaterialTheme.typography.labelMedium)
@@ -1344,7 +1344,7 @@ private fun HorizonCompilerWorkbench(
                     shape = PixelButtonShape,
                 ) {
                     Text(
-                        text = if (mode == HorizonCompilerMode.NativeSoBuild) "Build Native .so"
+                        text = if (mode == БоксиCompilerMode.NativeSoBuild) "Build Native .so"
                         else "Port & Compile",
                         style = MaterialTheme.typography.labelLarge,
                     )
