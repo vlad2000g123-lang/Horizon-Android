@@ -568,6 +568,7 @@ impl Game<'_> {
             false,
             "gui/sprites/container/beacon/cancel",
         );
+        self.draw_mobile_container_panels(batch, ox, oy);
         let slots: Vec<usize> = (0..36).chain([INPUT]).collect();
         self.draw_hovered_slot_highlight(batch, false, ox, oy);
         for i in slots {

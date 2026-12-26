@@ -8513,20 +8513,137 @@ impl Game<'_> {
         self.screen == Screen::Creative && !self.creative_screen.tab().inventory
     }
     /// A Bedrock-inspired, landscape inventory for the Android touch UI.
-    /// Keep this narrowly scoped to the player's ordinary 2x2 inventory:
-    /// block containers and station screens retain their vanilla geometry.
+    /// This is the ordinary player inventory; the other menus use the
+    /// side-by-side container layout below.
     fn mobile_touch_inventory(&self) -> bool {
         cfg!(target_os = "android")
             && crate::touch_visible()
             && self.screen == Screen::Inventory
             && self.container.is_none()
+            && self.station.is_none()
+            && !self.native_screen_shown()
             && self.craft_size == 2
             && !self.mount_active()
+    }
+    /// Every other inventory menu gets its own pane on the left and the
+    /// player's full 9x3 inventory plus hotbar on the right.
+    fn mobile_touch_container_layout(&self) -> bool {
+        cfg!(target_os = "android")
+            && crate::touch_visible()
+            && self.screen == Screen::Inventory
+            && !self.mobile_touch_inventory()
+    }
+    /// Width and existing horizontal offset of the menu's native left pane.
+    /// Merchant and beacon screens are wider than an ordinary container.
+    fn mobile_container_left_geometry(&self) -> (f32, f32) {
+        if let Some(station) = self.station.as_ref() {
+            if station.kind == stations::Kind::Merchant {
+                return (276.0, -50.0);
+            }
+            if station.kind == stations::Kind::Beacon {
+                return (230.0, beacon::SHIFT);
+            }
+        }
+        (self.native_screen_width().unwrap_or(176.0).max(176.0), 0.0)
+    }
+    fn mobile_container_panel_height(&self) -> f32 {
+        self.screen_height().max(166.0)
+    }
+    fn mobile_container_player_panel_x(&self) -> f32 {
+        let (left_width, left_shift) = self.mobile_container_left_geometry();
+        left_width + 8.0 + left_shift
+    }
+    fn mobile_container_player_panel_y(&self) -> f32 {
+        (self.mobile_container_panel_height() - 166.0) * 0.5
+    }
+    fn mobile_container_player_slot_position(&self, slot: usize) -> Option<(f32, f32)> {
+        if slot >= 36 {
+            return None;
+        }
+        let x = self.mobile_container_player_panel_x() + 8.0;
+        let y = self.mobile_container_player_panel_y();
+        Some(match slot {
+            0..9 => (x + slot as f32 * 18.0, y + 95.0),
+            9..36 => (
+                x + ((slot - 9) % 9) as f32 * 18.0,
+                y + 24.0 + ((slot - 9) / 9) as f32 * 18.0,
+            ),
+            _ => unreachable!(),
+        })
+    }
+    /// The player-inventory region already present in some vanilla menu
+    /// textures. Mask it so the player's items appear only in the right pane.
+    fn mobile_container_left_mask(&self) -> (f32, f32, f32) {
+        let (left_width, _) = self.mobile_container_left_geometry();
+        if self.station.as_ref().is_some_and(|s| s.kind == stations::Kind::Merchant) {
+            // Merchant offers occupy the lower left; only mask its inventory grid.
+            return (106.0, 83.0, 166.0);
+        }
+        if self.station.as_ref().is_some_and(|s| s.kind == stations::Kind::Beacon) {
+            return (0.0, 136.0, left_width);
+        }
+        if let Some(y) = self.native_screen_inventory_y() {
+            return (0.0, (y - 1.0).max(0.0), left_width);
+        }
+        if let Some(rows) = self.chest_rows() {
+            return (0.0, 17.0 + rows as f32 * 18.0, left_width);
+        }
+        if self.container_block_is_shulker() {
+            return (0.0, 71.0, left_width);
+        }
+        if matches!(self.container_kind(), Some(BlockEntity::Crafter(_))) {
+            return (0.0, 71.0, left_width);
+        }
+        if let Some((_, hotbar_y)) = self.machine_slot_position(0) {
+            return (0.0, (hotbar_y - 59.0).max(0.0), left_width);
+        }
+        (0.0, 83.0, left_width)
+    }
+    fn draw_mobile_container_panels(&self, batch: &mut HudBatch, ox: f32, oy: f32) {
+        if !self.mobile_touch_container_layout() {
+            return;
+        }
+        let (_, left_shift) = self.mobile_container_left_geometry();
+        let (mask_x, mask_y, mask_width) = self.mobile_container_left_mask();
+        let panel_height = self.mobile_container_panel_height();
+        let mask_y = mask_y.clamp(0.0, panel_height);
+        if mask_y < panel_height {
+            let x = ox + left_shift + mask_x;
+            let y = oy + mask_y;
+            let atlas = &self.gui.atlas;
+            batch.fill(
+                atlas,
+                x,
+                y,
+                mask_width,
+                panel_height - mask_y,
+                rgba(22, 24, 28, 242),
+            );
+            batch.fill(atlas, x, y, mask_width, 1.0, rgba(116, 121, 130, 230));
+        }
+        let x = ox + self.mobile_container_player_panel_x();
+        let y = oy + self.mobile_container_player_panel_y();
+        let atlas = &self.gui.atlas;
+        batch.fill(atlas, x, y, 176.0, 166.0, rgba(22, 24, 28, 242));
+        batch.fill(atlas, x, y, 176.0, 1.0, rgba(116, 121, 130, 230));
+        batch.fill(atlas, x, y + 165.0, 176.0, 1.0, rgba(8, 9, 11, 255));
+        batch.fill(atlas, x, y, 1.0, 166.0, rgba(116, 121, 130, 230));
+        batch.fill(atlas, x + 175.0, y, 1.0, 166.0, rgba(8, 9, 11, 255));
+        let inventory = self.translate("container.inventory", "Inventory");
+        batch.text(atlas, &inventory, x + 8.0, y + 8.0, rgba(64, 64, 64, 255), false);
+        for slot in 0..36 {
+            let (sx, sy) = self.slot_position(slot);
+            let sx = ox + sx - 1.0;
+            let sy = oy + sy - 1.0;
+            batch.fill(atlas, sx, sy, 18.0, 18.0, rgba(7, 8, 10, 245));
+            batch.fill(atlas, sx + 1.0, sy + 1.0, 16.0, 16.0, rgba(62, 65, 70, 235));
+        }
     }
     /// The mobile layout is designed at its natural height; only older
     /// container screens retain the legacy scale-up transform.
     fn touch_inventory_scale(&self, batch: &HudBatch) -> f32 {
         if self.mobile_touch_inventory()
+            || self.mobile_touch_container_layout()
             || self.screen != Screen::Inventory
             || !crate::touch_visible()
         {
@@ -8570,20 +8687,24 @@ impl Game<'_> {
         if self.screen == Screen::Creative {
             return Self::creative_origin(batch);
         }
-        let width = if self.mobile_touch_inventory() {
-            288.0
+        let mobile_container = self.mobile_touch_container_layout();
+        let (width, height, left_shift) = if self.mobile_touch_inventory() {
+            (288.0, 166.0, 0.0)
+        } else if mobile_container {
+            let (left_width, shift) = self.mobile_container_left_geometry();
+            (left_width + 8.0 + 176.0, self.mobile_container_panel_height(), shift)
         } else {
-            self.native_screen_width().unwrap_or(176.0)
+            (self.native_screen_width().unwrap_or(176.0), self.screen_height(), 0.0)
         };
-        let recipe_shift = if self.mobile_touch_inventory() {
-            // Reserve a strip for the recipe book without pushing the wide
-            // panel off a small landscape display.
+        let recipe_shift = if self.mobile_touch_inventory() || mobile_container {
+            // Keep space for the recipe book without pushing either pane
+            // beyond the width available on a landscape phone.
             self.recipe_book_shift(batch.width).min(36.0)
         } else {
             self.recipe_book_shift(batch.width)
         };
-        let (x, y) = batch.centered_origin(width, self.screen_height());
-        (x + recipe_shift, y)
+        let (x, y) = batch.centered_origin(width, height);
+        (x - left_shift + recipe_shift, y)
     }
     /// Slot ids: 0..36 player inventory, 100..109 crafting grid, 200 result.
     fn container_kind(&self) -> Option<&BlockEntity> {
@@ -8708,6 +8829,11 @@ impl Game<'_> {
     }
     /// InventoryMenu / CraftingMenu slot layouts.
     fn slot_position(&self, i: usize) -> (f32, f32) {
+        if self.mobile_touch_container_layout()
+            && let Some(position) = self.mobile_container_player_slot_position(i)
+        {
+            return position;
+        }
         if self.mobile_touch_inventory() {
             // Left column: armor and offhand around the full player preview.
             // Lower-left: 2x2 crafting. Right: 3x9 inventory and hotbar.
@@ -9024,7 +9150,9 @@ impl Game<'_> {
                         false,
                     );
                     let inventory = self.translate("container.inventory", "Inventory");
-                    batch.text(atlas, &inventory, ox + 8.0, oy + 72.0, grey, false);
+                    if !self.mobile_touch_container_layout() {
+                        batch.text(atlas, &inventory, ox + 8.0, oy + 72.0, grey, false);
+                    }
                     if f.lit_remaining > 0 {
                         // AbstractFurnaceScreen: flame height ceil(lit * 13) + 1.
                         let total = if f.lit_total == 0 { 200 } else { f.lit_total };
@@ -9113,11 +9241,14 @@ impl Game<'_> {
                     batch.text(atlas, &title, ox + tx, oy + 6.0, grey, false);
                     if self.craft_size == 3 {
                         let inventory = self.translate("container.inventory", "Inventory");
+                        if !self.mobile_touch_container_layout() {
                         batch.text(atlas, &inventory, ox + 8.0, oy + 72.0, grey, false);
+                    }
                     }
                 }
             }
         }
+        self.draw_mobile_container_panels(batch, ox, oy);
         if self.container.is_none() && self.craft_size != 3 && !self.mount_active() {
             self.draw_inventory_player(batch, ox, oy);
         }

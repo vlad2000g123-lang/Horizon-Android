@@ -1287,8 +1287,10 @@ impl Game<'_> {
             (176.0 - atlas.font.width_text(title)) / 2.0
         };
         batch.text_styled(atlas, title, ox + title_x, oy + 6.0, grey, false);
-        let inventory = self.translate("container.inventory", "Inventory");
-        batch.text(atlas, &inventory, ox + 8.0, oy + height - 94.0, grey, false);
+        if !self.mobile_touch_container_layout() {
+            let inventory = self.translate("container.inventory", "Inventory");
+            batch.text(atlas, &inventory, ox + 8.0, oy + height - 94.0, grey, false);
+        }
         true
     }
 }
