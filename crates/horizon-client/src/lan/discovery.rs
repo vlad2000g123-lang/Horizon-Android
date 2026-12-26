@@ -132,6 +132,17 @@ impl Drop for ScanInner {
     }
 }
 impl Scanner {
+    /// An empty scanner for the Android server-only list, which must not
+    /// discover or expose additional LAN servers.
+    pub fn empty() -> Self {
+        Self {
+            inner: Arc::new(ScanInner {
+                games: Arc::default(),
+                stop: Arc::new(AtomicBool::new(false)),
+                taken: Mutex::new(0),
+            }),
+        }
+    }
     /// Bind the discovery port; without it the list simply stays empty.
     pub fn start() -> Self {
         let games: Games = Arc::default();
